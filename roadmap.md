@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Ritmo de vendas: separar média do recorte, comparação com lote anterior e média dos últimos 7 dias; explicitar dia útil sem alterar cálculos.
 - [x] Em andamento e o i com a mesma fonte: ingressos do Summit no funil Educação (Negociação/Fechamento); Patrocínios e mentorias fora. Anagê #38531 fixada no Lote 1.
 - [x] Corrigir a contagem do i para Educação, sem patrocínios/cotas; testar e conferir na prévia.
 - [x] Corrigir Em andamento para Negociação/Fechamento e destacar cards únicos no i; testar na prévia.

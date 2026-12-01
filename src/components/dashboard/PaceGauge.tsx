@@ -156,7 +156,7 @@ export function PaceGauge({ tickets, goals, eventDate, metaEvento, ritmoAnterior
   const ateLote = lote ? ` até ${ddmm(lote.end_date!)}` : "";
   // Velocímetro de acordo com a chave: ritmo por dia (Dia) ou vendidos x meta (Lote, Evento).
   const g = visao === "dia"
-    ? { valor: currentPace, legenda: "ingressos por dia", marca: temMeta ? { titulo: "Precisa", valor: int(Math.ceil(requiredPace as number)) } : null, alvo: null as number | null }
+    ? { valor: currentPace, legenda: "ingressos por dia útil", marca: temMeta ? { titulo: "Precisa", valor: int(Math.ceil(requiredPace as number)) } : null, alvo: null as number | null }
     : visao === "lote"
     ? { valor: vendidosRecorte, legenda: lote && calc.metaLote ? `vendidos de ${num(calc.metaLote)}` : "vendidos", marca: lote && calc.metaLote !== null ? { titulo: "Precisa", valor: num(calc.metaLote) } : null, alvo: lote ? calc.metaLote : null }
     : { valor: calc.evento.pagantes, legenda: metaEvento ? `vendidos de ${num(metaEvento)}` : "vendidos", marca: metaEvento !== null ? { titulo: "Precisa", valor: num(metaEvento) } : null, alvo: metaEvento };
@@ -172,9 +172,10 @@ export function PaceGauge({ tickets, goals, eventDate, metaEvento, ritmoAnterior
   const linhas: { rotulo: string; valor: React.ReactNode }[] =
     visao === "dia"
       ? [
-          ...(temMeta && calc.comparar.faltam > 0 ? [{ rotulo: "Precisa vender", valor: <><Num v={Math.ceil(requiredPace as number)} /> por dia{lote ? ateLote : " até o evento"}</> }] : []),
-          { rotulo: "Vendendo", valor: <><Num v={currentPace} /> por dia{calc.ant && calc.rAnt !== null ? <span className="font-normal text-muted-foreground"> · {calc.ant.name}: <Num v={calc.rAnt} /></span> : null}</> },
-          { rotulo: "Últimos 7 dias", valor: <><Num v={calc.semana.ritmo ?? 0} /> por dia</> },
+          ...(temMeta && calc.comparar.faltam > 0 ? [{ rotulo: "Precisa vender", valor: <><Num v={Math.ceil(requiredPace as number)} /> por dia útil{lote ? ateLote : " até o evento"}</> }] : []),
+          { rotulo: lote ? `Média no ${lote.name}` : emPeriodo ? "Média no período" : "Média no evento", valor: <><Num v={currentPace} /> por dia útil</> },
+          ...(calc.ant && calc.rAnt !== null ? [{ rotulo: `Média no ${calc.ant.name} (anterior)`, valor: <span className="font-normal text-muted-foreground"><Num v={calc.rAnt} /> por dia útil</span> }] : []),
+          { rotulo: "Média dos últimos 7 dias", valor: <><Num v={calc.semana.ritmo ?? 0} /> por dia útil</> },
         ]
       : visao === "lote"
       ? !lote
@@ -189,7 +190,7 @@ export function PaceGauge({ tickets, goals, eventDate, metaEvento, ritmoAnterior
       ? [{ rotulo: "Meta do evento", valor: "não definida (aba Metas)" }]
       : [
           { rotulo: "Faltam", valor: calc.nEvento.faltam > 0 ? <><Num v={calc.nEvento.faltam} /> ingressos até o evento</> : "meta batida" },
-          ...(calc.nEvento.necessario !== null && calc.nEvento.faltam > 0 ? [{ rotulo: "Precisa vender", valor: <><Num v={Math.ceil(calc.nEvento.necessario)} /> por dia</> }] : []),
+          ...(calc.nEvento.necessario !== null && calc.nEvento.faltam > 0 ? [{ rotulo: "Precisa vender", valor: <><Num v={Math.ceil(calc.nEvento.necessario)} /> por dia útil</> }] : []),
         ];
   const marcaIn2 = point(gMarcaFrac, R - 14);
   const marcaOut2 = point(gMarcaFrac, R + 14);
@@ -282,8 +283,8 @@ export function PaceGauge({ tickets, goals, eventDate, metaEvento, ritmoAnterior
         </svg>
         <dl className="flex min-w-0 flex-col divide-y divide-border border-t border-border text-sm">
           {linhas.map((l) => (
-            <div key={l.rotulo} className="flex items-baseline justify-between gap-3 py-2">
-              <dt className="shrink-0 text-xs text-muted-foreground">{l.rotulo}</dt>
+            <div key={l.rotulo} className="grid grid-cols-2 items-baseline gap-3 py-2">
+              <dt className="min-w-0 text-xs text-muted-foreground">{l.rotulo}</dt>
               <dd className="min-w-0 text-right font-medium tabular-nums">{l.valor}</dd>
             </div>
           ))}
