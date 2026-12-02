@@ -89,13 +89,15 @@ export function canalDe(t: Ticket): string {
   return SEM_CANAL;
 }
 
-// Ingressos e valor por canal (recebe só pagantes), sempre com todos os canais na ordem fixa.
+// Ingressos e valor por canal: canais fixos, canais cadastrados nas metas e sem canal ao final.
 export function vendasPorCanal(pagantes: Ticket[], goals: { metric_key: string; quota_key?: string | null }[] = []) {
   const map = new Map<string, { value: number; amount: number }>();
   CANAIS.forEach((c) => map.set(c, { value: 0, amount: 0 }));
   goals.filter((g) => g.metric_key === "channel_sales").forEach((g) => {
     const canal = canalDaMeta(g.quota_key);
-    if (canal && !map.has(canal)) map.set(canal, { value: 0, amount: 0 });
+    if (canal && ![...map.keys()].some((nome) => nome.toLowerCase() === canal.toLowerCase())) {
+      map.set(canal, { value: 0, amount: 0 });
+    }
   });
   map.set(SEM_CANAL, { value: 0, amount: 0 });
   pagantes.forEach((t) => {

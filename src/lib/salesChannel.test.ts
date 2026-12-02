@@ -58,4 +58,29 @@ describe("canal de venda", () => {
     expect(canais.find((c) => c.label === "Associações e Redes")?.value).toBe(0);
     expect(canais.reduce((s, c) => s + c.value, 0)).toBe(2);
   });
+  it("inclui todos os canais personalizados sem vendas e une diferenças de maiúsculas", () => {
+    const goals = [
+      { metric_key: "channel_sales", quota_key: "Influenciadores", ticket_type: "Lote 1", target_value: 5 },
+      { metric_key: "channel_sales", quota_key: " influenciadores ", ticket_type: "Lote 2", target_value: 10 },
+      { metric_key: "channel_sales", quota_key: "Associações e Redes", ticket_type: "Lote 2", target_value: 50 },
+      { metric_key: "revenue", quota_key: "Não é canal", target_value: 100 },
+    ];
+    const canais = vendasPorCanal([], goals);
+    expect(canais.filter((c) => c.label.toLowerCase() === "influenciadores")).toEqual([{ label: "Influenciadores", value: 0, amount: 0 }]);
+    expect(metaDoCanal(goals, "Influenciadores", "Lote 1", batchOf)).toBe(5);
+    expect(metaDoCanal(goals, "Influenciadores", "Lote 2", batchOf)).toBe(10);
+    expect(metaDoCanal(goals, "Influenciadores", null, batchOf)).toBe(15);
+    expect(canais.some((c) => c.label === "Não é canal")).toBe(false);
+  });
+  it("aliases de metas usam o canal correto no lote e no evento sem duplicar vendas", () => {
+    const goals = [
+      { metric_key: "channel_sales", quota_key: "Meta Ads", ticket_type: "Lote 1", target_value: 20 },
+      { metric_key: "channel_sales", quota_key: "Anúncios", ticket_type: "Lote 2", target_value: 25 },
+    ];
+    const canais = vendasPorCanal([v({ utm_source: "google", utm_medium: "cpc" })], goals);
+    expect(canais.filter((c) => c.label === "Anúncios")).toEqual([{ label: "Anúncios", value: 1, amount: 100 }]);
+    expect(canais.some((c) => c.label === "Meta Ads")).toBe(false);
+    expect(metaDoCanal(goals, "Anúncios", "Lote 1", batchOf)).toBe(20);
+    expect(metaDoCanal(goals, "Anúncios", null, batchOf)).toBe(45);
+  });
 });

@@ -1,5 +1,5 @@
 # Architecture rules
-- Channel goal charts include custom channel names from saved goals through `salesChannel`; adding a goal must not require a fixed-list update or change sale attribution.
+- Commercial and Marketing channel views share `salesChannel` for custom names, alias deduplication and goal totals; saved channel goals also supply batch selector options so zero-sale channels remain reachable without changing attribution.
 - Pace gauge domains use the tested presentation-only `paceScale` with shared batch references and visible bounds, so target markers are proportional rather than pinned to the midpoint.
 - Authentication context lives in the dependency-free `authContext` module and retains its identity through HMR; provider and consumers must share it so partial preview updates cannot disconnect access checks.
 - "Em andamento" uses only `crmInProgress`: Summit ticket lines of open deals in the event's `ingressos` pipeline (Educação), stages Negociação/Fechamento; its tooltip shows the distinct deal count from the same source. Sponsorship pipelines, Leads and non-Summit products (mentorias, imersões) never enter.

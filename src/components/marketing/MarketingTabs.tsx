@@ -30,7 +30,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { ChartLegend } from "@/components/dashboard/charts/ChartLegend";
 import { useSeriesVisibility } from "@/components/dashboard/charts/chartSeries";
 import { cn } from "@/lib/utils";
-import { canalDe } from "@/lib/salesChannel";
+import { canalDe, metaDoCanal, vendasPorCanal, SEM_CANAL } from "@/lib/salesChannel";
 import { EMAIL_SALES_INFO, EmailLinkNotice, EmailLinkWarnings, EmailSalesBadge, EmailSalesSheet, useEmailAttribution } from "@/components/marketing/EmailSales";
 import type { EmailSalesBucket } from "@/lib/emailAttribution";
 
@@ -720,8 +720,12 @@ function LinksTab({ tickets, allTickets, goals }: MarketingTabsProps) {
       const l = batchOf(t.ticket_type);
       if (l) s.add(l);
     });
+    goals.filter((g) => g.metric_key === "channel_sales").forEach((g) => {
+      const l = batchOf(g.ticket_type);
+      if (l) s.add(l);
+    });
     return lotesParaLista(Array.from(s));
-  }, [allTickets]);
+  }, [allTickets, goals]);
   const [recorte, setRecorte] = useState(PERIODO);
 
   // Vendas por canal somam Sympla e faturados (faturado conta para a Equipe CUPOLA); os links e a cobertura de UTM são só Sympla.
@@ -734,28 +738,17 @@ function LinksTab({ tickets, allTickets, goals }: MarketingTabsProps) {
 
   // Metas por canal (página Metas › Canais de venda): a do lote escolhido ou, no evento todo, a soma dos lotes.
   const metaDe = (canal: string): number | null => {
-    if (recorte === PERIODO) return null;
-    const doCanal = goals.filter((g) => g.metric_key === "channel_sales" && (g.quota_key ?? "").trim().toLowerCase() === canal.toLowerCase() && (recorte === EVENTO || g.ticket_type === recorte));
-    return doCanal.length ? doCanal.reduce((s, g) => s + Number(g.target_value || 0), 0) : null;
+    if (recorte === PERIODO || canal === SEM_CANAL) return null;
+    return metaDoCanal(goals, canal, recorte === EVENTO ? null : recorte, batchOf);
   };
   const temMetas = goals.some((g) => g.metric_key === "channel_sales");
 
-  const porCanal = new Map<string, { q: number; v: number }>();
-  paying.forEach((t) => {
-    const k = canalDe(t);
-    const c = porCanal.get(k) ?? { q: 0, v: 0 };
-    porCanal.set(k, { q: c.q + (t.quantity || 0), v: c.v + Number(t.total_price || 0) });
-  });
-  // Canal com meta e ainda sem venda também aparece.
-  if (recorte !== PERIODO) {
-    goals
-      .filter((g) => g.metric_key === "channel_sales" && g.quota_key && (recorte === EVENTO || g.ticket_type === recorte))
-      .forEach((g) => {
-        const nome = String(g.quota_key).trim();
-        if (![...porCanal.keys()].some((k) => k.toLowerCase() === nome.toLowerCase())) porCanal.set(nome, { q: 0, v: 0 });
-      });
-  }
-  const canais = Array.from(porCanal.entries()).sort((a, b) => b[1].q - a[1].q);
+  // A mesma lista e os mesmos nomes de metas do Comercial, sem alterar a atribuição das vendas.
+  const metasDoRecorte = recorte === PERIODO ? [] : goals.filter((g) => recorte === EVENTO || batchOf(g.ticket_type) === recorte);
+  const canais: [string, { q: number; v: number }][] = vendasPorCanal(paying, metasDoRecorte)
+    .filter((c) => c.value !== 0 || c.amount !== 0 || metaDe(c.label) !== null)
+    .map((c) => [c.label, { q: c.value, v: c.amount }]);
+  canais.sort((a, b) => b[1].q - a[1].q);
 
   const porLink = new Map<string, { canal: string; source: string; medium: string; campaign: string; content: string; q: number; v: number }>();
   sympla.forEach((t) => {
