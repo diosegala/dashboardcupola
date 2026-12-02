@@ -41,7 +41,7 @@ export function ChannelGoalsCard({ tickets, allTickets, goals }: Props) {
 
   const linhas = useMemo(() => {
     const doLote = lote ? tickets.filter((t) => batchOf(t.ticket_type) === lote) : tickets;
-    return vendasPorCanal(splitTickets(doLote).paying).map((c) => {
+    return vendasPorCanal(splitTickets(doLote).paying, goals).map((c) => {
       const meta = c.label === SEM_CANAL ? null : metaDoCanal(goals, c.label, lote, batchOf);
       const pct = meta ? (c.value / meta) * 100 : null;
       return { ...c, meta, pct, falta: meta != null ? Math.max(0, meta - c.value) : null };

@@ -42,4 +42,20 @@ describe("canal de venda", () => {
     expect(metaDoCanal(goals, "BDR", null, batchOf)).toBe(15);
     expect(metaDoCanal(goals, "Anúncios", "Lote 0", batchOf)).toBeNull();
   });
+  it("inclui Associações e Redes sem vendas com a meta cadastrada de 50 no Lote 2", () => {
+    const goals = [{ metric_key: "channel_sales", quota_key: "Associações e Redes", ticket_type: "Lote 2", target_value: 50 }];
+    const canal = vendasPorCanal([], goals).find((c) => c.label === "Associações e Redes");
+    expect(canal).toEqual({ label: "Associações e Redes", value: 0, amount: 0 });
+    expect(metaDoCanal(goals, "Associações e Redes", "Lote 2", batchOf)).toBe(50);
+    expect(metaDoCanal(goals, "Associações e Redes", "Lote 1", batchOf)).toBeNull();
+    expect(metaDoCanal(goals, "Associações e Redes", null, batchOf)).toBe(50);
+  });
+  it("canais cadastrados não duplicam aliases nem alteram as vendas atribuídas", () => {
+    const goals = [{ metric_key: "channel_sales", quota_key: "instagram" }, { metric_key: "channel_sales", quota_key: "Associações e Redes" }];
+    const canais = vendasPorCanal([v({ utm_source: "instagram" }), v()], goals);
+    expect(canais.filter((c) => c.label === "Redes sociais")).toHaveLength(1);
+    expect(canais.find((c) => c.label === "Redes sociais")?.value).toBe(1);
+    expect(canais.find((c) => c.label === "Associações e Redes")?.value).toBe(0);
+    expect(canais.reduce((s, c) => s + c.value, 0)).toBe(2);
+  });
 });

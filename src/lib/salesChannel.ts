@@ -26,7 +26,7 @@ export function canalDaMeta(nome: string | null | undefined): string | null {
   const t = (nome ?? "").trim().toLowerCase();
   if (!t) return null;
   const fixo = CANAIS.find((c) => c.toLowerCase() === t);
-  return fixo ?? APELIDOS[t] ?? null;
+  return fixo ?? APELIDOS[t] ?? (nome ?? "").trim();
 }
 
 // UTM às vezes vem como códigos de letra ("{98,100,114}"): volta para texto minúsculo.
@@ -90,11 +90,17 @@ export function canalDe(t: Ticket): string {
 }
 
 // Ingressos e valor por canal (recebe só pagantes), sempre com todos os canais na ordem fixa.
-export function vendasPorCanal(pagantes: Ticket[]) {
+export function vendasPorCanal(pagantes: Ticket[], goals: { metric_key: string; quota_key?: string | null }[] = []) {
   const map = new Map<string, { value: number; amount: number }>();
-  [...CANAIS, SEM_CANAL].forEach((c) => map.set(c, { value: 0, amount: 0 }));
+  CANAIS.forEach((c) => map.set(c, { value: 0, amount: 0 }));
+  goals.filter((g) => g.metric_key === "channel_sales").forEach((g) => {
+    const canal = canalDaMeta(g.quota_key);
+    if (canal && !map.has(canal)) map.set(canal, { value: 0, amount: 0 });
+  });
+  map.set(SEM_CANAL, { value: 0, amount: 0 });
   pagantes.forEach((t) => {
-    const c = map.get(canalDe(t))!;
+    const c = map.get(canalDe(t));
+    if (!c) return;
     c.value += t.quantity || 0;
     c.amount += Number(t.total_price || 0);
   });
@@ -103,6 +109,6 @@ export function vendasPorCanal(pagantes: Ticket[]) {
 
 // Meta do canal no lote (ou soma dos lotes em Evento todo); null quando não há meta.
 export function metaDoCanal(goals: any[], canal: string, lote: string | null, batchOf: (s: string | null | undefined) => string | null): number | null {
-  const doCanal = goals.filter((g) => g.metric_key === "channel_sales" && canalDaMeta(g.quota_key) === canal && (lote === null || batchOf(g.ticket_type) === lote));
+  const doCanal = goals.filter((g) => g.metric_key === "channel_sales" && canalDaMeta(g.quota_key)?.toLowerCase() === canal.trim().toLowerCase() && (lote === null || batchOf(g.ticket_type) === lote));
   return doCanal.length ? doCanal.reduce((s, g) => s + Number(g.target_value || 0), 0) : null;
 }
