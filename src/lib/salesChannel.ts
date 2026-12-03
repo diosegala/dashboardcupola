@@ -1,6 +1,7 @@
 import type { Ticket } from "@/hooks/useCommercialMetrics";
 import { normalizeCode, parseCoupon, personBySeller } from "@/lib/coupons";
 import { chave } from "@/lib/invoicedTickets";
+import { canalDoNegocio } from "@/lib/channelDeals";
 
 // Canais do planejamento, na ordem do card. "Sem canal identificado" fica fora das metas.
 export const CANAIS = [
@@ -78,6 +79,8 @@ function canalDoLink(source: string, medium: string): string | null {
 
 // Regras de atribuição: faturado → link → cupom → sem canal.
 export function canalDe(t: Ticket): string {
+  const institucional = canalDoNegocio(t);
+  if (institucional) return institucional;
   if (t.source === "pipedrive") return vendedorBello(t.seller ?? t.seller_name) ? "BDR" : "Equipe CUPOLA";
   const doLink = canalDoLink(texto(t.utm_source), texto(t.utm_medium));
   if (doLink) return doLink;

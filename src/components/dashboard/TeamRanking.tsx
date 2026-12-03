@@ -10,6 +10,7 @@ import { InfoTip } from "@/components/InfoTip";
 import type { Ticket } from "@/hooks/useCommercialMetrics";
 import { isOutsideRanking, getCouponPeople, outsideTeamBySeller, parseCoupon, personBySeller, teamMemberName } from "@/lib/coupons";
 import { couponForSeller } from "@/lib/invoicedTickets";
+import { foraDoRankingPorNegocio } from "@/lib/channelDeals";
 import { PRE_VENDA, batchOf, lotesParaLista } from "@/lib/batches";
 import { batchCalendar, hojeBrasilia, loteVigente, type BatchDates } from "@/lib/batchCalendar";
 import { cn } from "@/lib/utils";
@@ -73,6 +74,8 @@ export function buildTeamRanking(paying: Ticket[], extraCoupons: string[] = [], 
     const c = parseCoupon(t.coupon_code);
     const faturado = t.source === "pipedrive";
     if (faturado ? !t.seller_name : c?.group !== "equipe") return;
+    // Negócio institucional (ex.: Associações e Redes): conta no evento, não no ranking.
+    if (foraDoRankingPorNegocio(t)) return;
     // Marcado como fora do ranking em Configurações (ex.: Leticia B): segue na Equipe CUPOLA, mas não pontua.
     if (faturado ? outsideTeamBySeller(t.seller ?? t.seller_name) : isOutsideRanking(c!.code)) return;
     const doFaturado = faturado ? nomeDoFaturado(t) : null;
