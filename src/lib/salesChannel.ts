@@ -104,8 +104,10 @@ export function vendasPorCanal(pagantes: Ticket[], goals: { metric_key: string; 
   });
   map.set(SEM_CANAL, { value: 0, amount: 0 });
   pagantes.forEach((t) => {
-    const c = map.get(canalDe(t));
-    if (!c) return;
+    const canal = canalDe(t);
+    const nome = [...map.keys()].find((k) => k.toLowerCase() === canal.toLowerCase()) ?? canal;
+    if (!map.has(nome)) map.set(nome, { value: 0, amount: 0 });
+    const c = map.get(nome)!;
     c.value += t.quantity || 0;
     c.amount += Number(t.total_price || 0);
   });

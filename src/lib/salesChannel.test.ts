@@ -84,3 +84,12 @@ describe("canal de venda", () => {
     expect(metaDoCanal(goals, "Anúncios", null, batchOf)).toBe(45);
   });
 });
+
+describe("vendasPorCanal sem meta do canal", () => {
+  it("nunca perde a venda institucional quando não há meta do canal", () => {
+    const t = { source: "pipedrive", deal_id: "38696", quantity: 50, total_price: 100 } as any;
+    const rows = vendasPorCanal([t], []);
+    expect(rows.reduce((s, r) => s + r.value, 0)).toBe(50);
+    expect(rows.find((r) => r.label === "Associações e Redes")?.value).toBe(50);
+  });
+});
