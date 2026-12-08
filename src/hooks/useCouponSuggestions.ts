@@ -12,6 +12,7 @@ import { fetchAllPages } from "@/lib/fetchPages";
 import { traduzirErro } from "@/lib/mensagensErro";
 
 const CINCO_MIN = 5 * 60 * 1000;
+const SEM_EMAILS: Record<string, string> = {};
 class JaAprovado extends Error {}
 
 // Cupons à espera de aprovação no evento aberto. Leitura própria e leve (só vendas com cupom), para valer em qualquer tela.
@@ -54,6 +55,18 @@ export function useCouponSuggestions() {
     return couponSuggestions(calendario.length ? withBatchByDate(vendas.data, calendario) : vendas.data, people.data);
   }, [pronto, vendas.data, people.data, lotes.isLoading, lotes.data, event.id]);
 
+  // E-mail das contas, para distinguir pessoas de mesmo nome. Só é lido quando há cupom esperando.
+  const contas = useQuery({
+    queryKey: ["coupon-suggestions-emails"],
+    enabled: suggestions.length > 0,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("manage-user", { body: { action: "list_users" } });
+      if (error) throw error;
+      return Object.fromEntries(((data?.users ?? []) as { id: string; email: string | null }[]).map((u) => [u.id, u.email ?? ""]));
+    },
+  });
+
   // Aprovar = incluir o código na ficha. O banco registra no log quem aprovou, com o antes e o depois.
   const approve = useMutation({
     mutationFn: async ({ code, person }: { code: string; person: CouponPersonRow }) => {
@@ -73,5 +86,5 @@ export function useCouponSuggestions() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: COUPON_PEOPLE_KEY }),
   });
 
-  return { suggestions, approve };
+  return { suggestions, emails: contas.data ?? SEM_EMAILS, approve };
 }

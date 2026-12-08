@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Bell, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCouponSuggestions } from "@/hooks/useCouponSuggestions";
 import type { CouponPersonRow } from "@/hooks/useCouponPeople";
+import { PRE_VENDA } from "@/lib/batches";
 import { formatDiscount } from "@/lib/coupons";
 import type { CouponSuggestion } from "@/lib/couponSuggestions";
 
@@ -22,7 +24,7 @@ function lerVistos(): string[] {
 // Sino e janela para administradores: cupom novo que parece ser da equipe espera a aprovação de um deles.
 // A janela abre sozinha uma vez por cupom; o sino fica até alguém aprovar.
 export function CouponApproval() {
-  const { suggestions, approve } = useCouponSuggestions();
+  const { suggestions, emails, approve } = useCouponSuggestions();
   const [aberto, setAberto] = useState(false);
   const codigos = suggestions.map((s) => s.code).join(",");
 
@@ -45,7 +47,7 @@ export function CouponApproval() {
   return (
     <>
       <CouponBell total={suggestions.length} onClick={() => setAberto(true)} />
-      <CouponApprovalDialog open={aberto} onClose={fechar} suggestions={suggestions} saving={approve.isPending} onApprove={(code, person) => approve.mutate({ code, person })} />
+      <CouponApprovalDialog open={aberto} onClose={fechar} suggestions={suggestions} emails={emails} saving={approve.isPending} onApprove={(code, person) => approve.mutate({ code, person })} />
     </>
   );
 }
@@ -64,13 +66,71 @@ interface DialogProps {
   open: boolean;
   onClose: () => void;
   suggestions: Sugestao[];
+  // E-mail de cada conta do painel, pelo id.
+  emails: Record<string, string>;
   saving: boolean;
   onApprove: (code: string, person: CouponPersonRow) => void;
 }
 
-const porLote = (s: Sugestao) => s.batches.map((b) => `+${b.quantity} no ${b.batch}`).join(", ").replace(/no Pré-venda/g, "na Pré-venda");
+// Ganho por lote: "1 venda no Lote 1 e 2 vendas no Lote 2".
+const vendas = (n: number) => `${n} ${n === 1 ? "venda" : "vendas"}`;
+const noLote = (b: string) => (b === PRE_VENDA ? `na ${b}` : `no ${b}`);
+const ganho = (s: Sugestao) =>
+  s.batches.map((b) => `${vendas(b.quantity)} ${noLote(b.batch)}`).join(", ").replace(/, ([^,]*)$/, " e $1") || vendas(s.quantity);
 
-export function CouponApprovalDialog({ open, onClose, suggestions, saving, onApprove }: DialogProps) {
+function CupomParaConfirmar({ s, emails, saving, onApprove }: Pick<DialogProps, "emails" | "saving" | "onApprove"> & { s: Sugestao }) {
+  const unica = s.people.length === 1 ? s.people[0] : null;
+  const [escolhida, setEscolhida] = useState("");
+  const pessoa = unica ?? s.people.find((p) => p.id === escolhida) ?? null;
+  const email = (p: CouponPersonRow) => (p.userId && emails[p.userId]) || p.email || null;
+  const nome = (p: CouponPersonRow) => <><b>{p.name}</b>{email(p) && <span className="break-all text-muted-foreground"> ({email(p)})</span>}</>;
+  const usa = (p: CouponPersonRow) => (p.codes.length ? `Já usa ${p.codes.join(", ")}` : "Sem cupom cadastrado");
+
+  return (
+    <li className="space-y-3 rounded-2xl border p-4">
+      <div>
+        <p className="break-all font-mono text-sm font-semibold">{s.code}</p>
+        <p className="text-xs text-muted-foreground">
+          {s.quantity} {s.quantity === 1 ? "ingresso vendido" : "ingressos vendidos"} · {brl(s.revenue)}
+          {s.discount && <> · {formatDiscount(s.discount)} de desconto</>}
+        </p>
+      </div>
+      {unica ? (
+        <div className="text-sm">
+          <p>Este cupom é de {nome(unica)}?</p>
+          <p className="text-xs text-muted-foreground">{usa(unica)}</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p id={`dono-${s.code}`} className="text-sm font-semibold">De quem é este cupom? Escolha uma pessoa:</p>
+          <RadioGroup value={escolhida} onValueChange={setEscolhida} disabled={saving} aria-labelledby={`dono-${s.code}`}>
+            {s.people.map((p) => (
+              <label key={p.id} className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors hover:bg-muted has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-muted">
+                <RadioGroupItem value={p.id} className="mt-0.5 shrink-0 border-foreground text-foreground" />
+                <span className="min-w-0">
+                  {nome(p)}
+                  <span className="block text-xs text-muted-foreground">{usa(p)}</span>
+                </span>
+              </label>
+            ))}
+          </RadioGroup>
+        </div>
+      )}
+      {pessoa && (
+        <p className="text-sm">
+          {pessoa.outsideRanking
+            ? <>Ao confirmar, as vendas vão para os cupons de {pessoa.name}, que não participa do ranking.</>
+            : <>Ao confirmar, {pessoa.name} ganha <b>{ganho(s)}</b> no ranking.</>}
+        </p>
+      )}
+      <Button size="sm" disabled={saving || !pessoa} onClick={() => pessoa && onApprove(s.code, pessoa)}>
+        {unica ? `Sim, é de ${unica.name}` : "Confirmar"}
+      </Button>
+    </li>
+  );
+}
+
+export function CouponApprovalDialog({ open, onClose, suggestions, emails, saving, onApprove }: DialogProps) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
@@ -81,32 +141,9 @@ export function CouponApprovalDialog({ open, onClose, suggestions, saving, onApp
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-3">
-          {suggestions.map((s) => {
-            const unica = s.people.length === 1 ? s.people[0] : null;
-            return (
-              <li key={s.code} className="space-y-3 rounded-2xl border p-4">
-                <div>
-                  <p className="break-all font-mono text-sm font-semibold">{s.code}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {s.quantity} {s.quantity === 1 ? "ingresso vendido" : "ingressos vendidos"} · {brl(s.revenue)}
-                    {s.discount && <> · {formatDiscount(s.discount)} de desconto</>}
-                  </p>
-                </div>
-                <p className="text-sm">
-                  {unica ? <>Parece ser de <b>{unica.name}</b>{unica.codes[0] && <>, que já usa {unica.codes[0]}</>}.</> : "Mais de uma pessoa tem esse nome. De quem é o cupom?"}
-                  {s.batches.length > 0 && !unica?.outsideRanking && <> No ranking: <b>{porLote(s)}</b>.</>}
-                  {unica?.outsideRanking && " Esta pessoa está fora do ranking: a venda só entra na linha de cupons dela."}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {s.people.map((p) => (
-                    <Button key={p.id} size="sm" variant={unica ? "default" : "outline"} disabled={saving} onClick={() => onApprove(s.code, p)} className="h-auto min-h-9 whitespace-normal text-left">
-                      {unica ? `Sim, é de ${p.name}` : `${p.name}${p.codes[0] ? ` · ${p.codes[0]}` : ""}${p.outsideRanking ? " (não pontua)" : ""}`}
-                    </Button>
-                  ))}
-                </div>
-              </li>
-            );
-          })}
+          {suggestions.map((s) => (
+            <CupomParaConfirmar key={s.code} s={s} emails={emails} saving={saving} onApprove={onApprove} />
+          ))}
         </ul>
         <details className="group rounded-2xl bg-muted text-sm">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl p-4 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
