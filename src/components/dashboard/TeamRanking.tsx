@@ -21,8 +21,11 @@ const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCas
 interface Vendedor {
   nome: string;
   cupons: string[];
+  // Ingressos vendidos: uma compra com 2 ingressos conta 2.
   vendas: number;
   receita: number;
+  // Momento da última venda no lote: quando a pessoa chegou à quantidade atual.
+  ultima: number;
   // Vendas dos últimos 7 dias, para comparar o ritmo.
   recentes: number;
 }
@@ -44,8 +47,15 @@ export interface TeamRankingData {
 // Aparece junto dos cupons da pessoa quando ela tem venda faturada no Pipedrive.
 export const FATURADO_LABEL = "Faturado interno";
 
-// Posição com empate: quem tem as mesmas vendas fica na mesma colocação.
-export const posicaoDe = <T extends { vendas: number }>(ranking: T[], v: T) => 1 + ranking.filter((x) => x.vendas > v.vendas).length;
+type Placar = Pick<Vendedor, "vendas" | "receita" | "ultima">;
+
+// Ordem do ranking: mais ingressos; no empate, maior valor vendido; persistindo, quem chegou antes àquela quantidade.
+// O valor é comparado em centavos, porque a soma dos ingressos pode trazer diferença de arredondamento.
+const centavos = (v: Placar) => Math.round(v.receita * 100);
+export const compararPlacar = (a: Placar, b: Placar) => b.vendas - a.vendas || centavos(b) - centavos(a) || a.ultima - b.ultima;
+
+// Só divide a colocação quem empata em tudo: ingressos, valor e momento.
+export const posicaoDe = <T extends Placar>(ranking: T[], v: T) => 1 + ranking.filter((x) => compararPlacar(x, v) < 0).length;
 
 // Ranking da equipe por lote, a partir das vendas pagantes. O lote atual é o da venda mais recente do evento.
 export function buildTeamRanking(paying: Ticket[], extraCoupons: string[] = [], calendario: BatchDates[] = batchCalendar()): TeamRankingData {
@@ -83,11 +93,12 @@ export function buildTeamRanking(paying: Ticket[], extraCoupons: string[] = [], 
     const nome = doFaturado ? doFaturado.nome : teamMemberName(c!.code);
     const marca = faturado ? FATURADO_LABEL : c!.code;
     const pessoas = porLote.get(lote) ?? new Map<string, Vendedor>();
-    const v = pessoas.get(nome) ?? { nome, cupons: [], vendas: 0, receita: 0, recentes: 0 };
+    const v = pessoas.get(nome) ?? { nome, cupons: [], vendas: 0, receita: 0, ultima: 0, recentes: 0 };
     if (!v.cupons.includes(marca)) v.cupons.push(marca);
     if (doFaturado?.cupom && !v.cupons.includes(doFaturado.cupom)) v.cupons.push(doFaturado.cupom);
     v.vendas += t.quantity || 0;
     v.receita += Number(t.total_price || 0);
+    v.ultima = Math.max(v.ultima, Date.parse(t.sold_at ?? "") || 0);
     if ((t.sold_at ?? "") >= limiteRecente) v.recentes += t.quantity || 0;
     pessoas.set(nome, v);
     porLote.set(lote, pessoas);
@@ -109,19 +120,18 @@ export function buildTeamRanking(paying: Ticket[], extraCoupons: string[] = [], 
       lote,
       ranking: Array.from(pessoas.values())
         .filter((v) => v.vendas > 0)
-        .sort((a, b) => b.vendas - a.vendas || a.nome.localeCompare(b.nome)),
+        .sort((a, b) => compararPlacar(a, b) || a.nome.localeCompare(b.nome)),
     };
   });
 
-  // Campeões: quem liderou cada lote já encerrado (empates contam para todos).
+  // Campeões: quem liderou cada lote já encerrado (empate em ingressos segue o desempate do ranking).
   const map = new Map<string, Campeao>();
   [...lotes]
     .sort((a, b) => batchOrder(b.lote) - batchOrder(a.lote))
     .filter((l) => l.lote !== loteAtual && l.ranking.length > 0)
     .forEach((l) => {
-      const topo = l.ranking[0].vendas;
       l.ranking
-        .filter((v) => v.vendas === topo)
+        .filter((v) => posicaoDe(l.ranking, v) === 1)
         .forEach((v) => {
           const c = map.get(v.nome) ?? { nome: v.nome, cupons: [], lotes: [] };
           v.cupons.forEach((code) => !c.cupons.includes(code) && c.cupons.push(code));
@@ -305,13 +315,6 @@ function Simbolo({ className }: { className: string }) {
 const DESTAQUES = 4;
 const HALL_VISIVEIS = 3;
 
-// Quem fica em destaque: até 4 pessoas. Grupo empatado que não cabe inteiro vai para o Ver mais,
-// a não ser que o empate seja na liderança (aí os primeiros do grupo aparecem).
-export function emDestaque<T extends { vendas: number }>(ranking: T[]): T[] {
-  const cabem = ranking.filter((v) => ranking.filter((x) => x.vendas >= v.vendas).length <= DESTAQUES);
-  return cabem.length > 0 ? cabem : ranking.slice(0, DESTAQUES);
-}
-
 // Cores do 2º ao 4º card, e a do símbolo em cada um.
 const CORES = [
   { card: "bg-foreground text-background", simbolo: "text-primary" },
@@ -351,9 +354,10 @@ export function TeamRanking({ data, eu: euProp, className, gerencial = false }: 
 
   if (!lotes.some((l) => l.ranking.length > 0)) return null;
 
-  const topo = emDestaque(ranking);
+  const topo = ranking.slice(0, DESTAQUES);
   const resto = ranking.slice(topo.length);
   const max = ranking[0]?.vendas ?? 1;
+  const temEmpate = ranking.some((v, i) => i > 0 && v.vendas === ranking[i - 1].vendas);
 
   const escolher = (lote: string) => {
     setEscolhido(lote);
@@ -385,7 +389,7 @@ export function TeamRanking({ data, eu: euProp, className, gerencial = false }: 
                     className={cn("rk-card relative flex items-center justify-between gap-3 overflow-hidden rounded-xl px-4 text-sm", lider ? "min-h-16 bg-primary text-primary-foreground" : cn("min-h-10 min-w-[190px]", cor.card))}
                     style={{ width: `${(v.vendas / max) * 100}%`, animationDelay: `${i * 80}ms` }}
                   >
-                    <Simbolo className={lider ? "right-28 -top-3.5 h-[92px] w-[92px] text-[#97DE00] opacity-30" : cn("right-12 -top-2.5 h-[60px] w-[60px] opacity-0", cor.simbolo)} />
+                    <Simbolo className={lider ? "right-32 -top-3.5 h-[92px] w-[92px] text-[#97DE00] opacity-30" : cn("right-12 -top-2.5 h-[60px] w-[60px] opacity-0", cor.simbolo)} />
                     <span className={cn("relative flex min-w-0 items-center gap-2.5", lider && "text-[15px] font-semibold")}>
                       <span className="font-semibold tabular-nums">{pos}º</span>
                       <NomeComCupom nome={v.nome} cupons={v.cupons} />
@@ -393,7 +397,7 @@ export function TeamRanking({ data, eu: euProp, className, gerencial = false }: 
                     </span>
                     <span className="relative flex shrink-0 items-baseline gap-1.5 text-[13px] tabular-nums">
                       <b className={cn("font-semibold leading-none", lider ? "text-[28px] tracking-[-0.04em]" : "text-base")}>{int(v.vendas)}</b>
-                      {lider && (v.vendas === 1 ? "venda" : "vendas")}
+                      {lider && (v.vendas === 1 ? "ingresso" : "ingressos")}
                     </span>
                   </li>
                 );
@@ -410,13 +414,14 @@ export function TeamRanking({ data, eu: euProp, className, gerencial = false }: 
                       {eu?.nome === v.nome && <Voce />}
                     </span>
                     <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
-                      <b className="text-sm font-semibold text-foreground">{int(v.vendas)}</b> {v.vendas === 1 ? "venda" : "vendas"}
+                      <b className="text-sm font-semibold text-foreground">{int(v.vendas)}</b> {v.vendas === 1 ? "ingresso" : "ingressos"}
                     </span>
                   </li>
                 ))}
               </ol>
             )}
             {resto.length > 0 && <VerMais aberto={verMais} quantos={resto.length} onClick={() => setVerMais((a) => !a)} />}
+            {temEmpate && <p className="mt-3 text-xs text-muted-foreground">Empate em ingressos: fica na frente quem vendeu o maior valor. Se o valor for igual, quem vendeu primeiro.</p>}
           </div>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">
@@ -485,24 +490,23 @@ export function TeamStanding({ data, eu }: { data: TeamRankingData; eu: Eu }) {
   const lider = ranking[0];
   const vitorias = eu ? data.campeoes.find((c) => c.nome === eu.nome)?.lotes.length ?? 0 : 0;
 
-  // Quanto falta para passar a pessoa logo acima (ou o líder, se já estiver perto).
-  const acima = minha ? [...ranking].reverse().find((v) => v.vendas > minha.vendas) : undefined;
-  const segundo = minha && pos === 1 ? ranking.find((v) => v.nome !== minha.nome) : undefined;
-  const empatados = minha ? ranking.filter((v) => v.nome !== minha.nome && v.vendas === minha.vendas) : [];
+  // Vizinhos no ranking: quem está logo acima e quem vem logo atrás.
+  const indice = minha ? ranking.indexOf(minha) : -1;
+  const acima = indice > 0 ? ranking[indice - 1] : undefined;
+  const segundo = indice === 0 ? ranking[1] : undefined;
+  const ingressos = (n: number) => plural(n, "ingresso", "ingressos");
 
   let mensagem: string;
-  if (!minha) mensagem = lider ? `Uma venda já coloca você no ranking. Quem lidera tem ${plural(lider.vendas, "venda", "vendas")}.` : "Ninguém vendeu neste lote ainda: a primeira venda já coloca você na liderança.";
-  else if (pos === 1 && empatados.length > 0) mensagem = `Empate na liderança com ${empatados.map((v) => v.nome).join(", ")}. Uma venda desempata.`;
-  else if (pos === 1) mensagem = segundo ? `Você lidera com ${plural(minha.vendas - segundo.vendas, "venda", "vendas")} de vantagem sobre ${segundo.nome}.` : "Você lidera este lote.";
-  else if (acima) {
-    const faltam = acima.vendas - minha.vendas + 1;
-    mensagem = `Faltam ${plural(faltam, "venda", "vendas")} para passar ${acima.nome}${lider && lider.nome !== acima.nome ? ` e ${plural(lider.vendas - minha.vendas + 1, "venda", "vendas")} para a liderança` : ""}.`;
-  } else mensagem = "Continue: cada venda conta.";
+  if (!minha) mensagem = lider ? `Um ingresso vendido já coloca você no ranking. Quem lidera tem ${ingressos(lider.vendas)}.` : "Ninguém vendeu neste lote ainda: o primeiro ingresso já coloca você na liderança.";
+  else if (segundo?.vendas === minha.vendas) mensagem = `${segundo.nome} tem a mesma quantidade de ingressos, e você lidera no desempate. Mais um ingresso abre vantagem.`;
+  else if (!acima) mensagem = segundo ? `Você lidera com ${ingressos(minha.vendas - segundo.vendas)} de vantagem sobre ${segundo.nome}.` : "Você lidera este lote.";
+  else if (acima.vendas === minha.vendas) mensagem = `${acima.nome} tem a mesma quantidade de ingressos e está na frente no desempate. Mais um ingresso e você passa.`;
+  else mensagem = `Mais ${ingressos(acima.vendas - minha.vendas + 1)} para passar ${acima.nome}${lider !== acima ? ` e ${ingressos(lider.vendas - minha.vendas + 1)} para a liderança` : ""}.`;
 
   const ritmo = minha && lider && lider.nome !== minha.nome
-    ? `Nos últimos 7 dias, ${lider.nome} vendeu ${int(lider.recentes)} e você ${int(minha.recentes)}.`
+    ? `Nos últimos 7 dias, ${lider.nome} vendeu ${ingressos(lider.recentes)} e você ${int(minha.recentes)}.`
     : minha
-      ? `Você vendeu ${plural(minha.recentes, "ingresso", "ingressos")} nos últimos 7 dias.`
+      ? `Você vendeu ${ingressos(minha.recentes)} nos últimos 7 dias.`
       : "O ranking zera quando o lote vira: cada lote é uma nova chance.";
 
   return (
@@ -514,7 +518,7 @@ export function TeamStanding({ data, eu }: { data: TeamRankingData; eu: Eu }) {
         <div className="flex items-end gap-4">
           <span className="text-[clamp(56px,7vw,84px)] font-semibold leading-none tracking-[-0.05em] text-primary">{pos ? `${pos}º` : "0"}</span>
           <span className="pb-2 text-sm text-background/70">
-            {minha ? <>de {int(ranking.length)} na equipe<br /><b className="text-background">{plural(minha.vendas, "venda", "vendas")}</b> neste lote</> : <>vendas neste lote<br /><b className="text-background">ainda fora do ranking</b></>}
+            {minha ? <>de {int(ranking.length)} na equipe<br /><b className="text-background">{ingressos(minha.vendas)}</b> neste lote</> : <>ingressos neste lote<br /><b className="text-background">ainda fora do ranking</b></>}
           </span>
         </div>
         <p className="text-[15px] leading-snug">{mensagem}</p>

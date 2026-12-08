@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTeamRanking, emDestaque } from "@/components/dashboard/TeamRanking";
+import { buildTeamRanking, posicaoDe } from "@/components/dashboard/TeamRanking";
 import { diaBrasilia } from "@/lib/batchCalendar";
 
 describe("ranking da equipe segue o calendário de lotes", () => {
@@ -31,13 +31,28 @@ describe("Hall da fama ordena por lotes vencidos", () => {
     const r = buildTeamRanking([venda("KARINY5", "Lote 0", 50), venda("MICHEL5", "Lote 1", 2), venda("KARINY5", "Lote 1", 1), venda("FABIANA5", "Lote 2", 3), venda("MICHEL5", "Lote 3", 1), venda("KARINY5", "Lote 4", 9)], [], calendario);
     expect(r.campeoes.map((c) => c.lotes)).toEqual([["Lote 3", "Lote 1"], ["Lote 2"], ["Lote 0"]]);
   });
+});
 
-  it("destaca até 4; empate que não cabe vai para o Ver mais, menos na liderança", () => {
-    const d = (...vendas: number[]) => emDestaque(vendas.map((v) => ({ vendas: v }))).length;
-    expect(d(14, 11, 9, 7, 6)).toBe(4);
-    expect(d(60, 3, 3, 2, 2, 2)).toBe(3);
-    expect(d(1, 1, 1, 1, 1, 1)).toBe(4);
-    expect(d(2, 1)).toBe(2);
-    expect(d()).toBe(0);
+describe("desempate do ranking", () => {
+  const calendario = [{ name: "Lote 1", start_date: "2020-01-01", end_date: "2020-01-31" }, { name: "Lote 2", start_date: "2020-02-01", end_date: "2099-12-31" }];
+  const venda = (cupom: string, quantity: number, total_price: number, sold_at: string) => ({ quantity, total_price, coupon_code: cupom, ticket_type: "Lote 1 | Ingresso Padrão", sold_at, status: "approved" }) as never;
+  const placar = (...vendas: never[]) => {
+    const r = buildTeamRanking(vendas, [], calendario);
+    const ranking = r.lotes.find((l) => l.lote === "Lote 1")!.ranking;
+    return { linhas: ranking.map((v) => `${posicaoDe(ranking, v)} ${v.nome}`), campeoes: r.campeoes.map((c) => c.nome) };
+  };
+
+  it("mais ingressos vence, mesmo com valor menor", () => {
+    expect(placar(venda("DARIO5", 1, 3950, "2020-01-02T10:00:00Z"), venda("CATIANE5", 2, 2188, "2020-01-03T10:00:00Z")).linhas).toEqual(["1 Catiane", "2 Dario"]);
+  });
+
+  it("mesma quantidade: maior valor fica na frente e vence o lote sozinho", () => {
+    const p = placar(venda("SUELLEN5", 1, 799, "2020-01-01T10:00:00Z"), venda("FABIANA5", 1, 1972.48, "2020-01-02T10:00:00Z"), venda("DARIO5", 1, 3950.49, "2020-01-03T10:00:00Z"));
+    expect(p).toEqual({ linhas: ["1 Dario", "2 Fabiana", "3 Suellen"], campeoes: ["Dario"] });
+  });
+
+  it("mesma quantidade e valor: quem chegou primeiro; igual em tudo divide a posição", () => {
+    const p = placar(venda("JANILE5", 1, 0.3, "2020-01-02T10:00:00Z"), venda("FABIANA5", 1, 0.1 + 0.2, "2020-01-01T10:00:00+00:00"), venda("ANA5", 1, 0.3, "2020-01-02T10:00:00Z"));
+    expect(p.linhas).toEqual(["1 Fabiana", "2 Ana", "2 Janile"]);
   });
 });
