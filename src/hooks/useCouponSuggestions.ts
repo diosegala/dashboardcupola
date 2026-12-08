@@ -12,6 +12,9 @@ import { fetchAllPages } from "@/lib/fetchPages";
 import { traduzirErro } from "@/lib/mensagensErro";
 
 const CINCO_MIN = 5 * 60 * 1000;
+// Códigos marcados como "Não é da equipe" (a tabela ainda não está nos tipos gerados pelo Lovable).
+const RECUSADOS_KEY = ["coupon-dismissals"];
+const recusados = () => (supabase as any).from("coupon_dismissals");
 const SEM_EMAILS: Record<string, string> = {};
 class JaAprovado extends Error {}
 
@@ -33,12 +36,22 @@ export function useCouponSuggestions() {
       { throwOnError: true }),
   });
 
-  // Outro administrador decidiu: a ficha muda, o log avisa e o aviso some desta tela também.
+  const dispensados = useQuery({
+    queryKey: RECUSADOS_KEY,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await recusados().select("code");
+      if (error) throw error;
+      return (data ?? []).map((r: { code: string }) => r.code);
+    },
+  });
+
+  // Outro administrador decidiu: a ficha ou a lista de recusados muda, o log avisa e o aviso some desta tela também.
   useEffect(() => {
     const canal = supabase
       .channel(`cupons-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "logs_atividade", filter: "entidade=eq.coupon_people" }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "logs_atividade", filter: "entidade=in.(coupon_people,coupon_dismissals)" }, () => {
         queryClient.invalidateQueries({ queryKey: COUPON_PEOPLE_KEY });
+        queryClient.invalidateQueries({ queryKey: RECUSADOS_KEY });
       })
       .subscribe();
     return () => {
@@ -50,10 +63,10 @@ export function useCouponSuggestions() {
   const pronto = people.isFetchedAfterMount;
   // Lote pela data da venda, a mesma regra do ranking. Sem calendário, vale o lote do nome do ingresso.
   const suggestions = useMemo(() => {
-    if (!pronto || !vendas.data || !people.data || lotes.isLoading) return [];
+    if (!pronto || !vendas.data || !people.data || lotes.isLoading || dispensados.isLoading) return [];
     const calendario = (lotes.data ?? []).filter((l) => l.event_id === event.id);
-    return couponSuggestions(calendario.length ? withBatchByDate(vendas.data, calendario) : vendas.data, people.data);
-  }, [pronto, vendas.data, people.data, lotes.isLoading, lotes.data, event.id]);
+    return couponSuggestions(calendario.length ? withBatchByDate(vendas.data, calendario) : vendas.data, people.data, dispensados.data);
+  }, [pronto, vendas.data, people.data, lotes.isLoading, lotes.data, dispensados.isLoading, dispensados.data, event.id]);
 
   // E-mail das contas, para distinguir pessoas de mesmo nome. Só é lido quando há cupom esperando.
   const contas = useQuery({
@@ -86,5 +99,23 @@ export function useCouponSuggestions() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: COUPON_PEOPLE_KEY }),
   });
 
-  return { suggestions, emails: contas.data ?? SEM_EMAILS, approve, checkedAt: vendas.dataUpdatedAt };
+  // "Não é da equipe": só tira o aviso de todos os administradores. Quem recusou fica no log.
+  const atualizarRecusados = () => queryClient.invalidateQueries({ queryKey: RECUSADOS_KEY });
+  const desfazer = async (code: string) => {
+    const { error } = await recusados().delete().eq("code", code);
+    if (error) toast.error(traduzirErro(error));
+    await atualizarRecusados();
+  };
+  const dismiss = useMutation({
+    mutationFn: async (code: string) => {
+      const { error } = await recusados().insert({ code });
+      // 23505: outro administrador já recusou o mesmo cupom.
+      if (error && error.code !== "23505") throw error;
+    },
+    onSuccess: (_, code) => toast.success(`${code} não é da equipe. O aviso saiu para todos os administradores.`, { duration: 10000, action: { label: "Desfazer", onClick: () => void desfazer(code) } }),
+    onError: (e: Error) => toast.error(traduzirErro(e)),
+    onSettled: atualizarRecusados,
+  });
+
+  return { suggestions, emails: contas.data ?? SEM_EMAILS, approve, dismiss, checkedAt: vendas.dataUpdatedAt };
 }

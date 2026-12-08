@@ -25,6 +25,8 @@ describe("cupons parecidos com os da equipe", () => {
   });
   it("cancelado, estornado, pendente e cortesia nunca geram aviso", () =>
     expect(sugestoes(venda("10.00% - FABIANA10", "CANCELLED"), venda("10.00% - FABIANA10", "refunded"), venda("10.00% - FABIANA10", "PENDING"), venda("100.00% - FABIANA100"))).toEqual([]));
+  it("marcado como não é da equipe não volta", () =>
+    expect(couponSuggestions([venda("10.00% - FABIANA10"), venda("15.00% - FABIANA15")], equipe, ["FABIANA10"]).map((s) => s.code)).toEqual(["FABIANA15"]));
   it("parceiro, Imobi e cupom já cadastrado não geram aviso", () =>
     expect(sugestoes(venda("40.00% - MAXIMIZA40"), venda("10.00% - IMOBI10"), venda("R$ 182.10 - VALEDOMINHO"), venda("10.00% - LETICIA10"))).toEqual([]));
 });

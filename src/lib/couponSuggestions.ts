@@ -34,9 +34,10 @@ function semelhanca(code: string, p: CouponPerson): number {
   return primeiro.length >= 4 && alvo.startsWith(primeiro) && alvo.length - primeiro.length <= 2 ? 1 : 0;
 }
 
+// dismissed: códigos que um administrador marcou como "Não é da equipe".
 // Só vendas pagas: pendentes, cancelados, estornados e cortesias nunca geram aviso.
-export function couponSuggestions<P extends CouponPerson>(sales: Sale[], people: P[]): CouponSuggestion<P>[] {
-  const cadastrados = new Set(people.flatMap((p) => p.codes.map(normalizeCode)));
+export function couponSuggestions<P extends CouponPerson>(sales: Sale[], people: P[], dismissed: string[] = []): CouponSuggestion<P>[] {
+  const decididos = new Set([...people.flatMap((p) => p.codes), ...dismissed].map(normalizeCode));
   const porCodigo = new Map<string, CouponSuggestion<P>>();
   sales.forEach((t) => {
     if (ticketCategory(t) !== "pagos") return;
@@ -44,7 +45,7 @@ export function couponSuggestions<P extends CouponPerson>(sales: Sale[], people:
     // Cupom de 5% com nome já conta sozinho na equipe; resgate, palestrante e faturado têm regra própria.
     if (!c || c.group !== "parceiro") return;
     const code = normalizeCode(c.code);
-    if (cadastrados.has(code)) return;
+    if (decididos.has(code)) return;
     let s = porCodigo.get(code);
     if (!s) {
       const notas = people.map((p) => [p, semelhanca(code, p)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);

@@ -16,11 +16,11 @@ const ABERTO_EM = "cupola-cupons-aberto-em";
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 // Sino e janela para administradores: cupom novo que parece ser da equipe espera a confirmação de um deles.
-// A janela abre sozinha no máximo uma vez por dia (Brasília) para cada administrador, até alguém confirmar; o sino fica.
+// A janela abre sozinha no máximo uma vez por dia (Brasília) para cada administrador, até alguém decidir; o sino fica.
 // O dia fica guardado no navegador: em outro aparelho, a janela abre de novo.
 export function CouponApproval() {
   const { user } = useAuth();
-  const { suggestions, emails, approve, checkedAt } = useCouponSuggestions();
+  const { suggestions, emails, approve, dismiss, checkedAt } = useCouponSuggestions();
   const [aberto, setAberto] = useState(false);
   const temCupom = suggestions.length > 0;
   const chave = `${ABERTO_EM}-${user?.id ?? ""}`;
@@ -43,7 +43,7 @@ export function CouponApproval() {
   return (
     <>
       <CouponBell total={suggestions.length} onClick={() => setAberto(true)} />
-      <CouponApprovalDialog open={aberto} onClose={() => setAberto(false)} suggestions={suggestions} emails={emails} saving={approve.isPending} onApprove={(code, person) => approve.mutate({ code, person })} />
+      <CouponApprovalDialog open={aberto} onClose={() => setAberto(false)} suggestions={suggestions} emails={emails} saving={approve.isPending || dismiss.isPending} onApprove={(code, person) => approve.mutate({ code, person })} onDismiss={(code) => dismiss.mutate(code)} />
     </>
   );
 }
@@ -66,6 +66,7 @@ interface DialogProps {
   emails: Record<string, string>;
   saving: boolean;
   onApprove: (code: string, person: CouponPersonRow) => void;
+  onDismiss: (code: string) => void;
 }
 
 // Ganho por lote: "1 venda no Lote 1 e 2 vendas no Lote 2".
@@ -74,7 +75,7 @@ const noLote = (b: string) => (b === PRE_VENDA ? `na ${b}` : `no ${b}`);
 const ganho = (s: Sugestao) =>
   s.batches.map((b) => `${vendas(b.quantity)} ${noLote(b.batch)}`).join(", ").replace(/, ([^,]*)$/, " e $1") || vendas(s.quantity);
 
-function CupomParaConfirmar({ s, emails, saving, onApprove }: Pick<DialogProps, "emails" | "saving" | "onApprove"> & { s: Sugestao }) {
+function CupomParaConfirmar({ s, emails, saving, onApprove, onDismiss }: Pick<DialogProps, "emails" | "saving" | "onApprove" | "onDismiss"> & { s: Sugestao }) {
   const unica = s.people.length === 1 ? s.people[0] : null;
   const [escolhida, setEscolhida] = useState("");
   const pessoa = unica ?? s.people.find((p) => p.id === escolhida) ?? null;
@@ -119,14 +120,17 @@ function CupomParaConfirmar({ s, emails, saving, onApprove }: Pick<DialogProps, 
             : <>Ao confirmar, {pessoa.name} ganha <b>{ganho(s)}</b> no ranking.</>}
         </p>
       )}
-      <Button size="sm" disabled={saving || !pessoa} onClick={() => pessoa && onApprove(s.code, pessoa)}>
-        {unica ? `Sim, é de ${unica.name}` : "Confirmar"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={saving || !pessoa} onClick={() => pessoa && onApprove(s.code, pessoa)}>
+          {unica ? `Sim, é de ${unica.name}` : "Confirmar"}
+        </Button>
+        <Button size="sm" variant="outline" disabled={saving} onClick={() => onDismiss(s.code)}>Não é da equipe</Button>
+      </div>
     </li>
   );
 }
 
-export function CouponApprovalDialog({ open, onClose, suggestions, emails, saving, onApprove }: DialogProps) {
+export function CouponApprovalDialog({ open, onClose, suggestions, emails, saving, onApprove, onDismiss }: DialogProps) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
@@ -138,7 +142,7 @@ export function CouponApprovalDialog({ open, onClose, suggestions, emails, savin
         </DialogHeader>
         <ul className="space-y-3">
           {suggestions.map((s) => (
-            <CupomParaConfirmar key={s.code} s={s} emails={emails} saving={saving} onApprove={onApprove} />
+            <CupomParaConfirmar key={s.code} s={s} emails={emails} saving={saving} onApprove={onApprove} onDismiss={onDismiss} />
           ))}
         </ul>
         <details className="group rounded-2xl bg-muted text-sm">
@@ -151,6 +155,7 @@ export function CouponApprovalDialog({ open, onClose, suggestions, emails, savin
             <li><b className="text-foreground">Vendas por canal:</b> o que estava em "Sem canal identificado" passa para a meta da Equipe CUPOLA.</li>
             <li><b className="text-foreground">Próximas vendas:</b> com este cupom, já contam sozinhas.</li>
             <li><b className="text-foreground">Não muda:</b> total de ingressos, receita e meta do evento.</li>
+            <li><b className="text-foreground">Não é da equipe:</b> o aviso some para todos os administradores e as vendas ficam como estão.</li>
           </ul>
         </details>
         <DialogFooter>

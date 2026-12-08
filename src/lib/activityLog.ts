@@ -119,6 +119,8 @@ const ACOES: Record<string, { texto: string; tom: Tom }> = {
   "evento.publicado": { texto: "Publicou o evento", tom: "criou" },
   "evento.arquivado": { texto: "Arquivou o evento", tom: "excluiu" },
   "evento.config_herdada": { texto: "Herdou a configuração da edição anterior", tom: "criou" },
+  "cupom.recusa.criado": { texto: "Marcou cupom como fora da equipe", tom: "alterou" },
+  "cupom.recusa.excluido": { texto: "Desfez a marca de cupom fora da equipe", tom: "alterou" },
   "log.exportado": { texto: "Exportou o log", tom: "acessou" },
   "dados.exportado": { texto: "Exportou dados", tom: "acessou" },
   "falha.gravacao": { texto: "Tentou gravar e falhou", tom: "alterou" },
