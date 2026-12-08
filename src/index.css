@@ -373,6 +373,65 @@
 .sp-slot {
   animation: pop-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* Ranking da equipe: cards abrem da esquerda, símbolo pisca só com o mouse em cima e setinha da linha do tempo */
+.rk-card {
+  animation: rk-abrir 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes rk-abrir {
+  from {
+    clip-path: inset(0 100% 0 0 round 12px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 12px);
+  }
+}
+.rk-simbolo {
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.rk-peca {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (hover: hover) {
+  .rk-card:hover .rk-simbolo {
+    opacity: 0.75;
+  }
+  .rk-card:hover .rk-peca {
+    animation: rk-piscar 1.8s ease-in-out infinite;
+  }
+}
+@keyframes rk-piscar {
+  0%,
+  60%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+  30% {
+    opacity: 0.25;
+    transform: scale(0.86);
+  }
+}
+.rk-trilho {
+  scrollbar-width: none;
+}
+.rk-trilho::-webkit-scrollbar {
+  display: none;
+}
+.rk-seta-dir {
+  animation: rk-seta 2.4s ease-in-out infinite;
+}
+.rk-seta-esq {
+  animation: rk-seta 2.4s ease-in-out infinite reverse;
+  --rk-x: -3px;
+}
+@keyframes rk-seta {
+  50% {
+    transform: translateX(var(--rk-x, 3px));
+  }
+}
 .sp-grow {
   transform-origin: left;
   animation: grow 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;

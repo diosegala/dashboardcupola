@@ -1,17 +1,16 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { subDays } from "date-fns";
-import { ChevronDown, ChevronUp, Flame, Trophy, UsersRound } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Flame, Trophy, UsersRound } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Chip } from "@/components/Chip";
 import { InfoTip } from "@/components/InfoTip";
 import type { Ticket } from "@/hooks/useCommercialMetrics";
 import { isOutsideRanking, getCouponPeople, outsideTeamBySeller, parseCoupon, personBySeller, teamMemberName } from "@/lib/coupons";
 import { couponForSeller } from "@/lib/invoicedTickets";
 import { foraDoRankingPorNegocio } from "@/lib/channelDeals";
-import { PRE_VENDA, batchOf, lotesParaLista } from "@/lib/batches";
+import { PRE_VENDA, batchOf, batchOrder, lotesParaLista } from "@/lib/batches";
 import { batchCalendar, hojeBrasilia, loteVigente, type BatchDates } from "@/lib/batchCalendar";
 import { cn } from "@/lib/utils";
 
@@ -27,17 +26,18 @@ interface Vendedor {
   recentes: number;
 }
 
-// Acumulado de todos os lotes de uma pessoa (Hall da fama).
-interface VendedorGeral extends Vendedor {
-  lotesVencidos: number;
+interface Campeao {
+  nome: string;
+  cupons: string[];
+  // Lotes vencidos, do mais recente para o mais antigo.
+  lotes: string[];
 }
 
 export interface TeamRankingData {
   lotes: { lote: string; ranking: Vendedor[] }[];
   loteAtual: string | null;
-  campeoes: { nome: string; cupons: string[]; lotes: string[] }[];
-  // Soma de todos os lotes, do maior vendedor para o menor.
-  geral: VendedorGeral[];
+  // Hall da fama: quem já venceu lote encerrado, de quem venceu mais para quem venceu menos.
+  campeoes: Campeao[];
 }
 
 // Aparece junto dos cupons da pessoa quando ela tem venda faturada no Pipedrive.
@@ -113,8 +113,9 @@ export function buildTeamRanking(paying: Ticket[], extraCoupons: string[] = [], 
   });
 
   // Campeões: quem liderou cada lote já encerrado (empates contam para todos).
-  const map = new Map<string, { nome: string; cupons: string[]; lotes: string[] }>();
-  lotes
+  const map = new Map<string, Campeao>();
+  [...lotes]
+    .sort((a, b) => batchOrder(b.lote) - batchOrder(a.lote))
     .filter((l) => l.lote !== loteAtual && l.ranking.length > 0)
     .forEach((l) => {
       const topo = l.ranking[0].vendas;
@@ -127,25 +128,10 @@ export function buildTeamRanking(paying: Ticket[], extraCoupons: string[] = [], 
           map.set(v.nome, c);
         });
     });
-  const campeoes = Array.from(map.values()).sort((a, b) => b.lotes.length - a.lotes.length || a.nome.localeCompare(b.nome));
+  // Mesma quantidade de lotes: quem venceu o mais recente aparece primeiro.
+  const campeoes = Array.from(map.values()).sort((a, b) => b.lotes.length - a.lotes.length || batchOrder(b.lotes[0]) - batchOrder(a.lotes[0]) || a.nome.localeCompare(b.nome));
 
-  // Hall da fama: vendas somadas de todos os lotes (inclusive o atual), com quantos lotes a pessoa venceu.
-  const acumulado = new Map<string, Vendedor>();
-  lotes.forEach((l) =>
-    l.ranking.forEach((v) => {
-      const a = acumulado.get(v.nome) ?? { nome: v.nome, cupons: [], vendas: 0, receita: 0, recentes: 0 };
-      v.cupons.forEach((code) => !a.cupons.includes(code) && a.cupons.push(code));
-      a.vendas += v.vendas;
-      a.receita += v.receita;
-      a.recentes += v.recentes;
-      acumulado.set(v.nome, a);
-    }),
-  );
-  const geral: VendedorGeral[] = Array.from(acumulado.values())
-    .map((v) => ({ ...v, lotesVencidos: map.get(v.nome)?.lotes.length ?? 0 }))
-    .sort((a, b) => b.vendas - a.vendas || b.lotesVencidos - a.lotesVencidos || a.nome.localeCompare(b.nome));
-
-  return { lotes, loteAtual, campeoes, geral };
+  return { lotes, loteAtual, campeoes };
 }
 
 // Quem é a pessoa logada no ranking: pelo cupom cadastrado; sem cadastro, pelo primeiro nome (se só um cupom bater).
@@ -178,78 +164,192 @@ function NomeComCupom({ nome, cupons, className }: { nome: string; cupons: strin
   );
 }
 
-// Lista comum: vigente primeiro e somente lotes já iniciados. Não há futuros esmaecidos.
+// Linha do tempo: vigente primeiro e somente lotes já iniciados. Sem barra de rolagem: quando não cabe, uma setinha
+// aparece na borda e desliza os lotes enquanto o mouse está nela. No celular, arrasta com o dedo ou toca na seta.
 function LinhaDoTempo({ lotes, atual, selecionado, onSelect }: { lotes: string[]; atual: string; selecionado: string; onSelect: (lote: string) => void }) {
+  const trilho = useRef<HTMLDivElement>(null);
+  const quadro = useRef(0);
+  const direcao = useRef(0);
+  const [oculto, setOculto] = useState({ esq: false, dir: false });
+
+  const medir = useCallback(() => {
+    const t = trilho.current;
+    if (!t) return;
+    const esq = t.scrollLeft > 4;
+    const dir = t.scrollLeft + t.clientWidth < t.scrollWidth - 4;
+    setOculto((o) => (o.esq === esq && o.dir === dir ? o : { esq, dir }));
+  }, []);
+
+  useEffect(() => {
+    medir();
+    window.addEventListener("resize", medir);
+    const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
+    if (trilho.current) {
+      observador?.observe(trilho.current);
+      Array.from(trilho.current.children).forEach((c) => observador?.observe(c));
+    }
+    return () => {
+      window.removeEventListener("resize", medir);
+      observador?.disconnect();
+    };
+  }, [medir, lotes.length]);
+
+  useEffect(() => () => cancelAnimationFrame(quadro.current), []);
+
+  // Acelera e freia aos poucos, para o movimento não dar tranco.
+  const deslizar = (para: 1 | -1) => {
+    direcao.current = para;
+    if (quadro.current || !trilho.current) return;
+    let velocidade = 0;
+    let x = trilho.current.scrollLeft;
+    let antes = 0;
+    const passo = (agora: number) => {
+      const t = trilho.current;
+      if (!t) return;
+      const dt = antes ? Math.min(agora - antes, 40) : 16;
+      antes = agora;
+      velocidade += (direcao.current * 0.32 - velocidade) * Math.min(1, dt / 140);
+      const fim = t.scrollWidth - t.clientWidth;
+      x = Math.max(0, Math.min(fim, x + velocidade * dt));
+      t.scrollLeft = x;
+      const parou = direcao.current === 0 && Math.abs(velocidade) < 0.01;
+      if (parou || (velocidade > 0 && x >= fim) || (velocidade < 0 && x <= 0)) {
+        quadro.current = 0;
+        direcao.current = 0;
+        return;
+      }
+      quadro.current = requestAnimationFrame(passo);
+    };
+    quadro.current = requestAnimationFrame(passo);
+  };
+
+  const seta = (lado: "esq" | "dir") => {
+    const para = lado === "dir" ? 1 : -1;
+    const Icone = lado === "dir" ? ChevronRight : ChevronLeft;
+    return (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden
+        onPointerEnter={(e) => e.pointerType === "mouse" && deslizar(para)}
+        onPointerLeave={() => (direcao.current = 0)}
+        onClick={() => !quadro.current && trilho.current?.scrollBy({ left: para * trilho.current.clientWidth * 0.7, behavior: "smooth" })}
+        className={cn(
+          "absolute inset-y-0 flex w-16 items-center from-card from-40% to-card/0 transition-opacity duration-300",
+          lado === "dir" ? "right-0 justify-end bg-gradient-to-l" : "left-0 justify-start bg-gradient-to-r",
+          !oculto[lado] && "pointer-events-none opacity-0",
+        )}
+      >
+        <span className={cn("grid h-[26px] w-[26px] place-items-center rounded-full border bg-card text-foreground shadow-card", lado === "dir" ? "rk-seta-dir" : "rk-seta-esq")}>
+          <Icone className="h-3.5 w-3.5" />
+        </span>
+      </button>
+    );
+  };
+
   return (
-    <div role="group" aria-label="Lotes do ranking" className="-mx-1 flex items-center overflow-x-auto px-1 py-2">
-      {lotes.map((lote, i) => {
-        const atualEste = lote === atual;
-        return (
-          <div key={lote} className="flex shrink-0 items-center">
-            {i > 0 && <span className="h-px w-5 bg-border" />}
-            <Tooltip delayDuration={80}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => onSelect(lote)}
-                  aria-pressed={selecionado === lote}
-                  className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150",
-                    atualEste && "border-primary bg-primary text-primary-foreground",
-                    !atualEste && (selecionado === lote ? "border-foreground bg-foreground text-background" : "bg-card text-foreground hover:bg-secondary"),
-                  )}
-                >
-                  {lote}{atualEste ? " · vigente" : ""}
-                </button>
-              </TooltipTrigger>
-              {atualEste && <TooltipContent>Este é o lote atual: as vendas de agora entram nele.</TooltipContent>}
-            </Tooltip>
-          </div>
-        );
-      })}
+    <div className="relative">
+      <div ref={trilho} onScroll={medir} role="group" aria-label="Lotes do ranking" className="rk-trilho flex items-center overflow-x-auto py-1">
+        {lotes.map((lote, i) => {
+          const atualEste = lote === atual;
+          return (
+            <div key={lote} className="flex shrink-0 items-center">
+              {i > 0 && <span className="h-px w-5 bg-line-strong" />}
+              <Tooltip delayDuration={80}>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(lote)}
+                    aria-pressed={selecionado === lote}
+                    className={cn(
+                      "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150",
+                      atualEste && "border-primary bg-primary text-primary-foreground",
+                      !atualEste && (selecionado === lote ? "border-foreground bg-foreground text-background" : "bg-card text-foreground hover:bg-secondary"),
+                    )}
+                  >
+                    {lote}{atualEste ? " · vigente" : ""}
+                  </button>
+                </TooltipTrigger>
+                {atualEste && <TooltipContent>Este é o lote atual: as vendas de agora entram nele.</TooltipContent>}
+              </Tooltip>
+            </div>
+          );
+        })}
+      </div>
+      {seta("esq")}
+      {seta("dir")}
     </div>
   );
 }
 
-// Barra de vendas com a marca da meta por pessoa (quando existe).
-function BarraDeVendas({ vendas, max, meta, destaque }: { vendas: number; max: number; meta: number | null; destaque: boolean }) {
+// Símbolo da CUPOLA em peças: parado, e pisca quando o mouse passa no card de destaque (classes rk- no index.css).
+const LIGACAO = "M30,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z";
+const PECAS: [x: number, y: number, ligacao: boolean][] = [[15.9, 0, true], [47.8, 15.9, false], [0, 31.9, false], [15.9, 31.9, true], [47.8, 31.9, true], [31.9, 63.8, false]];
+
+function Simbolo({ className }: { className: string }) {
   return (
-    <div className="relative h-2.5 rounded-full bg-secondary">
-      <i
-        className={cn("block h-full origin-left animate-[grow_900ms_cubic-bezier(.16,1,.3,1)_both] rounded-full motion-reduce:animate-none", destaque ? "bg-primary" : "bg-data-blue")}
-        style={{ width: `${(vendas / max) * 100}%` }}
-      />
-      {meta && (
-        <span className="absolute -top-[3px] h-4 w-[2px] rounded-full bg-foreground/45" style={{ left: `calc(${(meta / max) * 100}% - 1px)` }} title={`Meta: ${int(meta)} por pessoa`} />
-      )}
-    </div>
+    <svg aria-hidden viewBox="0 0 79.7 79.7" fill="currentColor" className={cn("rk-simbolo absolute", className)}>
+      {PECAS.map(([x, y, ligacao], i) => (
+        <g key={i} transform={`translate(${x} ${y})`}>
+          <path className="rk-peca" style={{ animationDelay: `${i * 0.15}s` }} d={ligacao ? LIGACAO : "M1.9,0h12.1a1.9,1.9 0 0 1 1.9,1.9v12.1a1.9,1.9 0 0 1-1.9,1.9h-12.1a1.9,1.9 0 0 1-1.9-1.9v-12.1a1.9,1.9 0 0 1 1.9-1.9Z"} />
+        </g>
+      ))}
+    </svg>
   );
 }
 
-const brlCurto = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const DESTAQUES = 4;
+const HALL_VISIVEIS = 3;
 
-// Ranking da equipe CUPOLA: recomeça a cada lote. Só aparece quem vendeu. Quem está logado aparece destacado.
-// Os 3 primeiros ficam em destaque; "Ver mais" abre os demais. À direita, o Hall da fama soma todos os lotes.
-// metaPorPessoa: meta de vendas de cada pessoa no lote (tela Metas). Sem meta, as barras ficam sem marca.
-// gerencial: visão de admin, mostra a receita de cada pessoa e não destaca "Você".
-export function TeamRanking({ data, eu: euProp, metaPorPessoa, className, gerencial = false }: { data: TeamRankingData; eu?: Eu; metaPorPessoa?: number | null; className?: string; gerencial?: boolean }) {
+// Quem fica em destaque: até 4 pessoas. Grupo empatado que não cabe inteiro vai para o Ver mais,
+// a não ser que o empate seja na liderança (aí os primeiros do grupo aparecem).
+export function emDestaque<T extends { vendas: number }>(ranking: T[]): T[] {
+  const cabem = ranking.filter((v) => ranking.filter((x) => x.vendas >= v.vendas).length <= DESTAQUES);
+  return cabem.length > 0 ? cabem : ranking.slice(0, DESTAQUES);
+}
+
+// Cores do 2º ao 4º card, e a do símbolo em cada um.
+const CORES = [
+  { card: "bg-foreground text-background", simbolo: "text-primary" },
+  { card: "bg-data-blue text-white dark:text-background", simbolo: "text-chart-4 dark:text-white" },
+  { card: "bg-chart-4 text-foreground", simbolo: "text-white" },
+];
+
+function Voce({ className }: { className?: string }) {
+  return <span className={cn("shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground", className)}>Você</span>;
+}
+
+function VerMais({ aberto, quantos, onClick }: { aberto: boolean; quantos: number; onClick: () => void }) {
+  return (
+    <button type="button" aria-expanded={aberto} onClick={onClick} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground">
+      {aberto ? "Ver menos" : `Ver mais (${int(quantos)})`}
+      <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", aberto && "rotate-180")} />
+    </button>
+  );
+}
+
+const listaPt = (itens: string[]) => (itens.length < 2 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`);
+
+// Ranking da equipe CUPOLA: vendas do lote vigente ou do selecionado. Só aparece quem vendeu; quem está logado aparece como "Você".
+// Os 4 primeiros ficam em cards proporcionais às vendas; "Ver mais" abre os demais.
+// Embaixo, o Hall da fama (fechado até clicar) ordena quem venceu mais lotes.
+// gerencial: visão de admin, sem destacar "Você".
+export function TeamRanking({ data, eu: euProp, className, gerencial = false }: { data: TeamRankingData; eu?: Eu; className?: string; gerencial?: boolean }) {
   const eu = gerencial ? null : euProp;
-  const { lotes, loteAtual, geral } = data;
+  const { lotes, loteAtual, campeoes } = data;
   const atual = loteAtual ?? lotes[0]?.lote ?? PRE_VENDA;
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [verMais, setVerMais] = useState(false);
-  const [verMaisGeral, setVerMaisGeral] = useState(false);
+  const [hallAberto, setHallAberto] = useState(false);
+  const [verMaisHall, setVerMaisHall] = useState(false);
   const selecionado = escolhido ?? atual;
   const ranking = lotes.find((l) => l.lote === selecionado)?.ranking ?? [];
 
   if (!lotes.some((l) => l.ranking.length > 0)) return null;
 
-  const meta = metaPorPessoa && metaPorPessoa > 0 ? metaPorPessoa : null;
-  const max = Math.max(...ranking.map((v) => v.vendas), meta ?? 0, 1);
-  const topo = ranking.filter((v) => posicaoDe(ranking, v) <= 3);
-  const resto = ranking.filter((v) => posicaoDe(ranking, v) > 3);
-  const geralTopo = geral.filter((v) => posicaoDe(geral, v) <= 3);
-  const geralResto = geral.filter((v) => posicaoDe(geral, v) > 3);
+  const topo = emDestaque(ranking);
+  const resto = ranking.slice(topo.length);
+  const max = ranking[0]?.vendas ?? 1;
 
   const escolher = (lote: string) => {
     setEscolhido(lote);
@@ -262,118 +362,109 @@ export function TeamRanking({ data, eu: euProp, metaPorPessoa, className, gerenc
         <CardTitle className="flex items-center gap-2">
           Ranking da equipe <InfoTip title="Ranking da equipe" />
         </CardTitle>
-        <p className="text-xs text-muted-foreground">Quem mais vendeu com o próprio cupom em cada lote. A disputa recomeça do zero quando o lote vira.</p>
+        <p className="text-xs text-muted-foreground">A disputa recomeça do zero quando o lote vira.</p>
       </CardHeader>
-      <CardContent className="grid gap-6">
-        <div>
-          <LinhaDoTempo lotes={lotes.map((l) => l.lote)} atual={atual} selecionado={selecionado} onSelect={escolher} />
-          {meta && (
-            <div className="mb-2 mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-              <i className="inline-block h-3 w-[2px] rounded-full bg-foreground/45" /> Meta de {int(meta)} por pessoa
-            </div>
-          )}
+      <CardContent>
+        <LinhaDoTempo lotes={lotes.map((l) => l.lote)} atual={atual} selecionado={selecionado} onSelect={escolher} />
 
-          {ranking.length > 0 ? (
-            <div className="mt-2">
-              <div className="grid gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
-                {topo.map((v) => {
-                  const pos = posicaoDe(ranking, v);
-                  const souEu = eu?.nome === v.nome;
-                  return (
-                    <div key={v.nome} className={cn("flex flex-col gap-2 rounded-2xl border p-3.5", pos === 1 ? "border-primary/50 bg-primary/10" : "bg-card", souEu && "ring-1 ring-primary/60")}>
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xl font-semibold leading-none tracking-[-0.04em]">{pos}º</span>
-                        {souEu && <Chip variant="paid" dot={false} className="px-2 py-0.5 text-[11px]">Você</Chip>}
-                      </div>
-                      <div className="min-w-0">
-                        <NomeComCupom nome={v.nome} cupons={v.cupons} className="block text-sm font-semibold" />
-                        <div className="text-xs text-muted-foreground tabular-nums">
-                          <b className="font-semibold text-foreground">{int(v.vendas)}</b> {v.vendas === 1 ? "venda" : "vendas"}
-                          {gerencial && <> · {brlCurto(v.receita)}</>}
-                        </div>
-                      </div>
-                      <BarraDeVendas vendas={v.vendas} max={max} meta={meta} destaque={pos === 1 || souEu} />
-                    </div>
-                  );
-                })}
-              </div>
+        {ranking.length > 0 ? (
+          <div className="mt-2">
+            <ol className="flex flex-col gap-1.5">
+              {topo.map((v, i) => {
+                const pos = posicaoDe(ranking, v);
+                const lider = pos === 1;
+                const cor = CORES[Math.max(0, Math.min(i - 1, CORES.length - 1))];
+                return (
+                  // A chave com o lote refaz a abertura dos cards quando o lote muda.
+                  <li
+                    key={`${selecionado}-${v.nome}`}
+                    className={cn("rk-card relative flex items-center justify-between gap-3 overflow-hidden rounded-xl px-4 text-sm", lider ? "min-h-16 bg-primary text-primary-foreground" : cn("min-h-10 min-w-[190px]", cor.card))}
+                    style={{ width: `${(v.vendas / max) * 100}%`, animationDelay: `${i * 80}ms` }}
+                  >
+                    <Simbolo className={lider ? "right-28 -top-3.5 h-[92px] w-[92px] text-[#97DE00] opacity-30" : cn("right-12 -top-2.5 h-[60px] w-[60px] opacity-0", cor.simbolo)} />
+                    <span className={cn("relative flex min-w-0 items-center gap-2.5", lider && "text-[15px] font-semibold")}>
+                      <span className="font-semibold tabular-nums">{pos}º</span>
+                      <NomeComCupom nome={v.nome} cupons={v.cupons} />
+                      {eu?.nome === v.nome && <Voce className={lider ? "bg-white text-[#0F1114]" : undefined} />}
+                    </span>
+                    <span className="relative flex shrink-0 items-baseline gap-1.5 text-[13px] tabular-nums">
+                      <b className={cn("font-semibold leading-none", lider ? "text-[28px] tracking-[-0.04em]" : "text-base")}>{int(v.vendas)}</b>
+                      {lider && (v.vendas === 1 ? "venda" : "vendas")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
 
-              {resto.length > 0 && (
-                <>
-                  {verMais && (
-                    <ol className="mt-3 flex flex-col gap-1">
-                      {resto.map((v) => {
-                        const pos = posicaoDe(ranking, v);
-                        const souEu = eu?.nome === v.nome;
-                        return (
-                          <li key={v.nome} className={cn("grid grid-cols-[28px_minmax(0,1fr)] items-center gap-2 rounded-2xl px-2 py-1.5", souEu && "bg-primary/15 ring-1 ring-primary/60")}>
-                            <span className="text-center text-sm font-semibold tabular-nums text-muted-foreground">{pos}º</span>
-                            <div>
-                              <div className="mb-1 flex items-center justify-between gap-3 text-[13px]">
-                                <span className="flex min-w-0 items-center gap-2">
-                                  <NomeComCupom nome={v.nome} cupons={v.cupons} className={souEu ? "font-semibold" : undefined} />
-                                  {souEu && <Chip variant="paid" dot={false} className="px-2 py-0.5 text-[11px]">Você</Chip>}
-                                </span>
-                                <span className="shrink-0 tabular-nums">
-                                  <b className="font-semibold">{int(v.vendas)}</b>
-                                  {gerencial && <span className="ml-2 text-xs text-muted-foreground">{brlCurto(v.receita)}</span>}
-                                </span>
-                              </div>
-                              <BarraDeVendas vendas={v.vendas} max={max} meta={meta} destaque={souEu} />
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  )}
-                  <button type="button" onClick={() => setVerMais((v) => !v)} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground">
-                    {verMais ? "Ver menos" : `Ver mais (${int(resto.length)})`}
-                    {verMais ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {selecionado === atual ? "Ninguém da equipe vendeu neste lote ainda. A primeira venda abre o placar." : "Ninguém da equipe vendeu neste lote."}
-            </p>
-          )}
-        </div>
-
-        <div className="rounded-2xl border bg-secondary/50 p-4">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-foreground/75">
-            <Trophy className="h-4 w-4" /> Hall da fama <InfoTip title="Hall da fama" />
+            {verMais && (
+              <ol className="mt-3">
+                {resto.map((v) => (
+                  <li key={v.nome} className="flex min-h-10 items-center gap-3 border-t px-1 text-sm">
+                    <span className="w-7 shrink-0 font-semibold tabular-nums text-muted-foreground">{posicaoDe(ranking, v)}º</span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <NomeComCupom nome={v.nome} cupons={v.cupons} />
+                      {eu?.nome === v.nome && <Voce />}
+                    </span>
+                    <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
+                      <b className="text-sm font-semibold text-foreground">{int(v.vendas)}</b> {v.vendas === 1 ? "venda" : "vendas"}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {resto.length > 0 && <VerMais aberto={verMais} quantos={resto.length} onClick={() => setVerMais((a) => !a)} />}
           </div>
-          <p className="mb-3 mt-1 text-xs text-muted-foreground">Vendas somadas de todos os lotes, da pré-venda até agora.</p>
-          <ol className="flex flex-col gap-2">
-            {(verMaisGeral ? geral : geralTopo).map((v) => {
-              const pos = posicaoDe(geral, v);
-              const souEu = eu?.nome === v.nome;
-              return (
-                <li key={v.nome} className={cn("grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2 rounded-xl px-1.5 py-1 text-[13px]", souEu && "bg-primary/15 ring-1 ring-primary/60")}>
-                  <span className={cn("text-center font-semibold tabular-nums", pos === 1 ? "text-foreground" : "text-muted-foreground")}>{pos}º</span>
-                  <div className="min-w-0">
-                    <NomeComCupom nome={v.nome} cupons={v.cupons} className={cn("block", pos === 1 || souEu ? "font-semibold" : undefined)} />
-                    {v.lotesVencidos > 0 && (
-                      <span className="block text-[11px] text-muted-foreground">
-                        {v.lotesVencidos === 1 ? "venceu 1 lote" : `venceu ${v.lotesVencidos} lotes`}
-                      </span>
-                    )}
-                  </div>
-                  <span className="tabular-nums text-muted-foreground">
-                    <b className="font-semibold text-foreground">{int(v.vendas)}</b> {v.vendas === 1 ? "venda" : "vendas"}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          {geralResto.length > 0 && (
-            <button type="button" onClick={() => setVerMaisGeral((v) => !v)} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground">
-              {verMaisGeral ? "Ver menos" : `Ver mais (${int(geralResto.length)})`}
-              {verMaisGeral ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </button>
-          )}
-        </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {selecionado === atual ? "Ninguém da equipe vendeu neste lote ainda. A primeira venda abre o placar." : "Ninguém da equipe vendeu neste lote."}
+          </p>
+        )}
+
+        {campeoes.length > 0 && (
+          <section className="mt-4 border-t pt-4">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[15px] font-semibold leading-snug">
+                <button type="button" aria-expanded={hallAberto} onClick={() => setHallAberto((a) => !a)} className="flex items-center gap-2">
+                  <Trophy className="h-4 w-4" /> Hall da fama
+                </button>
+              </h3>
+              <InfoTip title="Hall da fama" />
+              <button type="button" tabIndex={-1} aria-hidden onClick={() => setHallAberto((a) => !a)} className="flex flex-1 justify-end py-1">
+                <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", hallAberto && "rotate-180")} />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">Quem venceu mais lotes.</p>
+            {hallAberto && (
+              <>
+                <ol className="mt-3">
+                  {(verMaisHall ? campeoes : campeoes.slice(0, HALL_VISIVEIS)).map((c) => {
+                    const pos = 1 + campeoes.filter((x) => x.lotes.length > c.lotes.length).length;
+                    return (
+                      <li key={c.nome} className="flex min-h-[52px] items-center gap-3 border-t px-1 text-sm">
+                        <span className="w-6 shrink-0 font-semibold tabular-nums text-muted-foreground">{pos}º</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <NomeComCupom nome={c.nome} cupons={c.cupons} className="font-semibold" />
+                            {eu?.nome === c.nome && <Voce />}
+                          </div>
+                          <div className="text-xs text-muted-foreground">{listaPt(c.lotes)}</div>
+                        </div>
+                        <div className="flex shrink-0 items-center tabular-nums">
+                          <span className={cn("grid h-7 w-7 place-items-center rounded-full", pos === 1 ? "bg-primary text-primary-foreground" : "bg-secondary")}>
+                            <Trophy className="h-3.5 w-3.5" />
+                          </span>
+                          <b className="w-7 text-right text-base font-semibold">{int(c.lotes.length)}</b>
+                          <span className="w-[38px] pl-[5px] text-xs text-muted-foreground">{c.lotes.length === 1 ? "lote" : "lotes"}</span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {campeoes.length > HALL_VISIVEIS && <VerMais aberto={verMaisHall} quantos={campeoes.length - HALL_VISIVEIS} onClick={() => setVerMaisHall((a) => !a)} />}
+              </>
+            )}
+          </section>
+        )}
       </CardContent>
     </Card>
   );
