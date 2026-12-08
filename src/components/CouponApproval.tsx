@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell } from "lucide-react";
+import { Bell, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCouponSuggestions } from "@/hooks/useCouponSuggestions";
@@ -108,18 +108,20 @@ export function CouponApprovalDialog({ open, onClose, suggestions, saving, onApp
             );
           })}
         </ul>
-        <div className="space-y-2 rounded-2xl bg-muted p-4 text-sm">
-          <p className="font-semibold">O que muda quando você confirma</p>
-          <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+        <details className="group rounded-2xl bg-muted text-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl p-4 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            O que muda quando você confirma
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="list-disc space-y-1 px-4 pb-4 pl-8 text-muted-foreground">
             <li><b className="text-foreground">Ranking:</b> a pessoa ganha as vendas no lote em que aconteceram. A posição dos colegas pode mudar, até em lote encerrado.</li>
             <li><b className="text-foreground">Vendas por canal:</b> o que estava em "Sem canal identificado" passa para a meta da Equipe CUPOLA.</li>
             <li><b className="text-foreground">Próximas vendas:</b> com este cupom, já contam sozinhas.</li>
             <li><b className="text-foreground">Não muda:</b> total de ingressos, receita e meta do evento.</li>
           </ul>
-        </div>
-        <DialogFooter className="items-center gap-2 sm:justify-between">
-          <p className="text-xs text-muted-foreground">Na dúvida, fale com a pessoa antes. Sua confirmação fica nos Logs.</p>
-          <Button variant="ghost" onClick={onClose} className="shrink-0">Decidir depois</Button>
+        </details>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Decidir depois</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
