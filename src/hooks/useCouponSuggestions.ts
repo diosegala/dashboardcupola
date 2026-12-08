@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEvent } from "@/hooks/useEvent";
 import { COUPON_PEOPLE_KEY, useCouponPeople, type CouponPersonRow } from "@/hooks/useCouponPeople";
@@ -9,14 +8,13 @@ import { withBatchByDate } from "@/lib/batches";
 import { normalizeCode } from "@/lib/coupons";
 import { couponSuggestions } from "@/lib/couponSuggestions";
 import { fetchAllPages } from "@/lib/fetchPages";
-import { traduzirErro } from "@/lib/mensagensErro";
 
 const CINCO_MIN = 5 * 60 * 1000;
 // Códigos marcados como "Não é da equipe" (a tabela ainda não está nos tipos gerados pelo Lovable).
 const RECUSADOS_KEY = ["coupon-dismissals"];
 const recusados = () => (supabase as any).from("coupon_dismissals");
+const SEM_PESSOAS: CouponPersonRow[] = [];
 const SEM_EMAILS: Record<string, string> = {};
-class JaAprovado extends Error {}
 
 // Cupons à espera de aprovação no evento aberto. Leitura própria e leve (só vendas com cupom), para valer em qualquer tela.
 export function useCouponSuggestions() {
@@ -68,7 +66,7 @@ export function useCouponSuggestions() {
     return couponSuggestions(calendario.length ? withBatchByDate(vendas.data, calendario) : vendas.data, people.data, dispensados.data);
   }, [pronto, vendas.data, people.data, lotes.isLoading, lotes.data, dispensados.isLoading, dispensados.data, event.id]);
 
-  // E-mail das contas, para distinguir pessoas de mesmo nome. Só é lido quando há cupom esperando.
+  // E-mail das contas, para identificar quem ainda não tem cupom na ficha. Só é lido quando há cupom esperando.
   const contas = useQuery({
     queryKey: ["coupon-suggestions-emails"],
     enabled: suggestions.length > 0,
@@ -80,42 +78,68 @@ export function useCouponSuggestions() {
     },
   });
 
+  const atualizar = () =>
+    Promise.all([queryClient.invalidateQueries({ queryKey: COUPON_PEOPLE_KEY }), queryClient.invalidateQueries({ queryKey: RECUSADOS_KEY })]);
+  // Toda gravação pede as linhas de volta: sem permissão, o banco não devolve erro, só nenhuma linha.
+  // A janela só mostra "feito" depois disso e de o painel reler o cadastro.
+  const gravar = async (acao: () => Promise<void>) => {
+    try {
+      await acao();
+    } finally {
+      await atualizar();
+    }
+  };
+  const lerFichas = async () => {
+    const { data, error } = await supabase.from("coupon_people").select("id, name, codes");
+    if (error) throw error;
+    return data;
+  };
+  const gravarCupons = async (id: string, codes: string[]) => {
+    const r = await supabase.from("coupon_people").update({ codes }).eq("id", id).select("id");
+    if (r.error) throw r.error;
+    if (!r.data?.length) throw new Error("Você não tem permissão para alterar este cupom.");
+  };
+  const tem = (codes: string[] | null, code: string) => (codes ?? []).some((c) => normalizeCode(c) === code);
+
   // Aprovar = incluir o código na ficha. O banco registra no log quem aprovou, com o antes e o depois.
-  const approve = useMutation({
-    mutationFn: async ({ code, person }: { code: string; person: CouponPersonRow }) => {
-      const { data, error } = await supabase.from("coupon_people").select("id, name, codes");
-      if (error) throw error;
-      const dono = data.find((p) => (p.codes ?? []).some((c) => normalizeCode(c) === code));
-      if (dono) throw new JaAprovado(`${code} já foi confirmado para ${dono.name}.`);
-      const ficha = data.find((p) => p.id === person.id);
+  const approve = (code: string, person: CouponPersonRow) =>
+    gravar(async () => {
+      const fichas = await lerFichas();
+      const dono = fichas.find((p) => tem(p.codes, code));
+      if (dono?.id === person.id) return;
+      if (dono) throw new Error(`Não foi alterado: outro administrador já confirmou ${code} para ${dono.name}.`);
+      const ficha = fichas.find((p) => p.id === person.id);
       if (!ficha) throw new Error("Esta ficha não existe mais. Atualize a página.");
-      // .select() confirma a gravação: sem permissão, o banco não devolve erro, só nenhuma linha.
-      const r = await supabase.from("coupon_people").update({ codes: [...(ficha.codes ?? []), code] }).eq("id", person.id).select("id");
-      if (r.error) throw r.error;
-      if (!r.data?.length) throw new Error("Você não tem permissão para confirmar este cupom.");
-    },
-    onSuccess: (_, { code, person }) => toast.success(`${code} confirmado. As vendas já contam para ${person.name}.`),
-    onError: (e: Error) => (e instanceof JaAprovado ? toast.info(e.message) : toast.error(traduzirErro(e))),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: COUPON_PEOPLE_KEY }),
-  });
+      await gravarCupons(person.id, [...(ficha.codes ?? []), code]);
+    });
 
   // "Não é da equipe": só tira o aviso de todos os administradores. Quem recusou fica no log.
-  const atualizarRecusados = () => queryClient.invalidateQueries({ queryKey: RECUSADOS_KEY });
-  const desfazer = async (code: string) => {
-    const { error } = await recusados().delete().eq("code", code);
-    if (error) toast.error(traduzirErro(error));
-    await atualizarRecusados();
-  };
-  const dismiss = useMutation({
-    mutationFn: async (code: string) => {
+  const dismiss = (code: string) =>
+    gravar(async () => {
       const { error } = await recusados().insert({ code });
       // 23505: outro administrador já recusou o mesmo cupom.
       if (error && error.code !== "23505") throw error;
-    },
-    onSuccess: (_, code) => toast.success(`${code} não é da equipe. O aviso saiu para todos os administradores.`, { duration: 10000, action: { label: "Desfazer", onClick: () => void desfazer(code) } }),
-    onError: (e: Error) => toast.error(traduzirErro(e)),
-    onSettled: atualizarRecusados,
-  });
+    });
 
-  return { suggestions, emails: contas.data ?? SEM_EMAILS, approve, dismiss, checkedAt: vendas.dataUpdatedAt };
+  // Desfaz a decisão que acabou de ser tomada: tira o código da ficha ou da lista de recusados.
+  const undo = (code: string, person: CouponPersonRow | null) =>
+    gravar(async () => {
+      if (!person) {
+        const { data, error } = await recusados().delete().eq("code", code).select("code");
+        if (error) throw error;
+        if (!data?.length) throw new Error("Não foi possível desfazer. Atualize a página.");
+        return;
+      }
+      const ficha = (await lerFichas()).find((p) => p.id === person.id);
+      if (ficha && tem(ficha.codes, code)) await gravarCupons(ficha.id, ficha.codes.filter((c) => normalizeCode(c) !== code));
+    });
+
+  // Decisão já gravada para um código: nome da pessoa, "fora" (não é da equipe) ou null.
+  const decisionOf = (code: string): { owner: string } | "fora" | null => {
+    const dono = people.data?.find((p) => tem(p.codes, code));
+    if (dono) return { owner: dono.name };
+    return dispensados.data?.includes(code) ? "fora" : null;
+  };
+
+  return { suggestions, people: people.data ?? SEM_PESSOAS, emails: contas.data ?? SEM_EMAILS, approve, dismiss, undo, decisionOf, checkedAt: vendas.dataUpdatedAt };
 }
