@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { TooltipPortal } from "@radix-ui/react-tooltip";
 import { subDays } from "date-fns";
 import { ChevronDown, ChevronLeft, ChevronRight, Flame, Trophy, UsersRound } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -159,7 +160,10 @@ function NomeComCupom({ nome, cupons, className }: { nome: string; cupons: strin
       <TooltipTrigger asChild>
         <span className={cn("cursor-default truncate", className)}>{nome}</span>
       </TooltipTrigger>
-      <TooltipContent>{cupons.join(", ")}</TooltipContent>
+      {/* Fora do card: ele corta o que passa da borda, e o balão aparecia como uma mancha branca. */}
+      <TooltipPortal>
+        <TooltipContent>{cupons.join(", ")}</TooltipContent>
+      </TooltipPortal>
     </Tooltip>
   );
 }
