@@ -14,7 +14,7 @@ import { useEvent } from "@/hooks/useEvent";
 import { useAllTimeTicketSales } from "@/hooks/useDashboardData";
 import { splitTickets } from "@/hooks/useCommercialMetrics";
 import { CRM_DISCOUNT_HINT, couponForSeller, crmDiscountCoverage } from "@/lib/invoicedTickets";
-import { foraDoRankingPorNegocio } from "@/lib/channelDeals";
+import { canalDoNegocio } from "@/lib/channelDeals";
 import { TeamRanking, buildTeamRanking } from "@/components/dashboard/TeamRanking";
 import { Kpi, useCouponTotals } from "@/components/dashboard/CouponKpis";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -69,12 +69,16 @@ export default function Coupons() {
     const todos = [...paying, ...bonus];
     const cuponsEquipe = [...new Set([...todos.map((t) => parseCoupon(t.coupon_code)).filter((c) => c?.group === "equipe").map((c) => c!.code), ...getCouponPeople().filter((x) => !x.outsideRanking).flatMap((x) => x.codes.slice(0, 1))])];
     todos.forEach((t) => {
-      // Negócio institucional não soma no cupom de quem vendeu.
-      if (foraDoRankingPorNegocio(t)) return;
+      // Negócio institucional não soma no cupom de quem vendeu. O faturado da Imobi segue na lista, fora da equipe.
+      const canal = canalDoNegocio(t);
+      const daImobi = canal === "Imobi Report";
+      if (canal && !daImobi) return;
       // Faturado interno (Pipedrive) soma no cupom da equipe de quem vendeu (ex.: Suelen → SUELLEN5), como venda normal.
       let c: ParsedCoupon | null;
       const foraDaEquipe = t.source === "pipedrive" ? outsideTeamBySeller(t.seller ?? t.seller_name) : null;
-      if (foraDaEquipe) {
+      if (daImobi) {
+        c = { code: personBySeller(t.seller ?? t.seller_name)?.codes[0] ?? "IMOBI REPORT", discount: null, kind: "desconto", group: "parceiro" };
+      } else if (foraDaEquipe) {
         // Faturado de quem está fora do ranking soma no cupom dela, na Equipe CUPOLA.
         c = { code: foraDaEquipe, discount: null, kind: "desconto", group: "equipe" };
       } else if (t.source === "pipedrive") {
