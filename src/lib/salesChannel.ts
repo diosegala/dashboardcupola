@@ -17,8 +17,6 @@ export const CANAIS = [
   "Influenciadores",
 ] as const;
 export const SEM_CANAL = "Sem canal identificado";
-// Canais que ainda não têm regra de atribuição: aparecem com aviso laranja até a regra entrar (e saírem daqui).
-export const CANAIS_SEM_REGRA: readonly string[] = ["Influenciadores"];
 
 // Nomes antigos digitados nas metas que caem num canal novo.
 const APELIDOS: Record<string, string> = {
