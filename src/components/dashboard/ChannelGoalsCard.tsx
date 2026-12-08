@@ -8,15 +8,15 @@ import { splitTickets, type Ticket } from "@/hooks/useCommercialMetrics";
 import { batchOf, lotesParaLista } from "@/lib/batches";
 import { resumoLotes } from "@/lib/batchSummary";
 import { AvisoDatas } from "./BatchStatus";
-import { CANAIS, SEM_CANAL, metaDoCanal, vendasPorCanal } from "@/lib/salesChannel";
+import { CANAIS, CANAIS_SEM_REGRA, SEM_CANAL, metaDoCanal, vendasPorCanal } from "@/lib/salesChannel";
 
 const int = (n: number) => Math.round(n).toLocaleString("pt-BR");
 const EVENTO = "__evento";
 
 export const REGRAS_CANAL =
-  "Como cada venda ganha um canal: 1) faturado interno conta para a Equipe CUPOLA, ou para BDR quando a vendedora é a Letícia Bello; " +
+  "Como cada venda ganha um canal: 1) faturado interno conta para a Equipe CUPOLA, para BDR quando a vendedora é a Letícia Bello, para Imobi Report quando o vendedor é a Imobi ou para Associações e Redes quando é venda institucional (ex.: UNA); " +
   "2) na Sympla, o link parametrizado (UTMs) decide, mesmo quando a compra usou cupom; todo link com \"bdr\" é BDR; " +
-  "3) sem link, ou com link que não identifica o canal, o cupom decide: cupons da Letícia Bello (exceto LETICIAA5) são BDR, cupons com o nome de uma empresa que fechou patrocínio são Patrocinadores e os cupons nominais da equipe são Equipe CUPOLA; " +
+  "3) sem link, ou com link que não identifica o canal, o cupom decide: cupons da Letícia Bello (exceto LETICIAA5) são BDR, cupons da Imobi são Imobi Report, cupons com o nome de uma empresa que fechou patrocínio são Patrocinadores e os cupons nominais da equipe são Equipe CUPOLA; " +
   "4) o resto fica em Sem canal identificado, fora das metas. Vendas canceladas não contam.";
 
 interface Props {
@@ -89,6 +89,7 @@ export function ChannelGoalsCard({ tickets, allTickets, goals }: Props) {
                   <span className="flex items-center gap-2 font-medium">
                     {l.label}
                     {l.meta != null && l.value >= l.meta && <Chip variant="ok">Bateu</Chip>}
+                    {CANAIS_SEM_REGRA.includes(l.label) && <Chip variant="warn">Aguardando definir quais vendas entram</Chip>}
                   </span>
                   <span className="text-muted-foreground">
                     <b className="text-foreground">{int(l.value)}</b>
@@ -116,7 +117,7 @@ export function ChannelGoalsCard({ tickets, allTickets, goals }: Props) {
                 <tbody>
                   {linhas.map((l) => (
                     <tr key={l.label} className="border-b border-border/60">
-                      <td className="py-2">{l.label}</td>
+                      <td className="py-2">{l.label}{CANAIS_SEM_REGRA.includes(l.label) && <span className="ml-2 text-xs text-warn">sem regra ainda</span>}</td>
                       <td className="py-2 text-right tabular-nums">{int(l.value)}</td>
                       <td className="py-2 text-right tabular-nums">{l.meta != null ? int(l.meta) : "—"}</td>
                       <td className="py-2 text-right tabular-nums">{l.pct != null ? `${Math.round(l.pct)}%` : "—"}</td>

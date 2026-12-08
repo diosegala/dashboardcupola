@@ -1,5 +1,5 @@
 import type { Ticket } from "@/hooks/useCommercialMetrics";
-import { normalizeCode, parseCoupon, personBySeller } from "@/lib/coupons";
+import { cupomImobi, normalizeCode, parseCoupon, personBySeller } from "@/lib/coupons";
 import { chave } from "@/lib/invoicedTickets";
 import { canalDoNegocio } from "@/lib/channelDeals";
 
@@ -13,8 +13,12 @@ export const CANAIS = [
   "Patrocinadores",
   "Instagram Rodrigo",
   "Redes sociais",
+  "Associações e Redes",
+  "Influenciadores",
 ] as const;
 export const SEM_CANAL = "Sem canal identificado";
+// Canais que ainda não têm regra de atribuição: aparecem com aviso laranja até a regra entrar (e saírem daqui).
+export const CANAIS_SEM_REGRA: readonly string[] = ["Influenciadores"];
 
 // Nomes antigos digitados nas metas que caem num canal novo.
 const APELIDOS: Record<string, string> = {
@@ -22,6 +26,7 @@ const APELIDOS: Record<string, string> = {
   instagram: "Redes sociais", whatsapp: "Redes sociais", linkedin: "Redes sociais", "redes sociais": "Redes sociais",
   email: "E-mail marketing", "e-mail": "E-mail marketing", "rd station": "E-mail marketing",
   patrocinador: "Patrocinadores", equipe: "Equipe CUPOLA",
+  "redes e associações": "Associações e Redes", "associações": "Associações e Redes", "associacoes e redes": "Associações e Redes", "redes e associacoes": "Associações e Redes",
 };
 export function canalDaMeta(nome: string | null | undefined): string | null {
   const t = (nome ?? "").trim().toLowerCase();
@@ -68,7 +73,8 @@ function canalDoLink(source: string, medium: string): string | null {
   if (!source && !medium) return null;
   if (/bdr/.test(ambos) || cupomBello(source)) return "BDR";
   if (medium === "timecupola") return "Equipe CUPOLA";
-  if (/imobi/.test(ambos)) return "Imobi Report";
+  // "imobi" no começo da palavra: conexaoimobi e imobiliaria são outras empresas.
+  if (/(^|[^a-z])imobi(?!l)/.test(ambos)) return "Imobi Report";
   if (/patrocin/.test(ambos)) return "Patrocinadores";
   if (/(^|\s)(rd[-\s]?station|rd|e-?mail)/.test(ambos)) return "E-mail marketing";
   if (/rodrigo/.test(medium) && /(instagram|^ig$)/.test(source)) return "Instagram Rodrigo";
@@ -86,6 +92,7 @@ export function canalDe(t: Ticket): string {
   if (doLink) return doLink;
   if (t.coupon_code) {
     if (cupomBello(t.coupon_code)) return "BDR";
+    if (cupomImobi(t.coupon_code)) return "Imobi Report";
     if (t.sponsor_coupon) return "Patrocinadores";
     if (parseCoupon(t.coupon_code)?.group === "equipe") return "Equipe CUPOLA";
   }
