@@ -65,11 +65,6 @@ export const GOAL_SECTIONS: GoalSection[] = [
     ],
   },
   {
-    title: "Equipe de vendas",
-    description: "Quantos pagantes cada pessoa da equipe deve vender por lote. O valor é o mesmo para todos os lotes e pessoas.",
-    items: [{ id: "team_sales", key: "team_sales", label: "Vendas por pessoa no lote", where: "Ranking da equipe", unit: "num", scope: "evento" }],
-  },
-  {
     title: "Marketing › Visão geral",
     description: "Vale para as datas da meta; aparece quando o período do painel cruza essas datas.",
     items: [
