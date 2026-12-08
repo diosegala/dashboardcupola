@@ -51,7 +51,7 @@ export function CouponApproval() {
 }
 
 export function CouponBell({ total, onClick }: { total: number; onClick: () => void }) {
-  const texto = total === 1 ? "1 cupom para aprovar" : `${total} cupons para aprovar`;
+  const texto = total === 1 ? "1 cupom para confirmar" : `${total} cupons para confirmar`;
   return (
     <Button variant="ghost" size="icon" onClick={onClick} title={texto} aria-label={texto} className="relative h-9 w-9">
       <Bell className="h-4 w-4" />
@@ -68,37 +68,58 @@ interface DialogProps {
   onApprove: (code: string, person: CouponPersonRow) => void;
 }
 
+const porLote = (s: Sugestao) => s.batches.map((b) => `+${b.quantity} no ${b.batch}`).join(", ").replace(/no Pré-venda/g, "na Pré-venda");
+
 export function CouponApprovalDialog({ open, onClose, suggestions, saving, onApprove }: DialogProps) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{suggestions.length === 1 ? "Este cupom é da equipe?" : "Estes cupons são da equipe?"}</DialogTitle>
-          <DialogDescription>Ao aprovar, todas as vendas do cupom passam a contar para a pessoa, inclusive as antigas.</DialogDescription>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader className="text-left sm:text-left">
+          <DialogTitle className="pr-6 leading-snug">Há vendas fora do ranking da equipe</DialogTitle>
+          <DialogDescription>
+            {suggestions.length === 1 ? "Este cupom parece ser de alguém da equipe, mas não está" : "Estes cupons parecem ser de alguém da equipe, mas não estão"} no cadastro de ninguém. Até um administrador confirmar, quem vendeu não pontua.
+          </DialogDescription>
         </DialogHeader>
         <ul className="space-y-3">
-          {suggestions.map((s) => (
-            <li key={s.code} className="space-y-3 rounded-2xl border p-4">
-              <div>
-                <p className="break-all font-mono text-sm font-semibold">{s.code}</p>
-                <p className="text-xs text-muted-foreground">
-                  {s.discount && <>{formatDiscount(s.discount)} de desconto · </>}
-                  {s.quantity} {s.quantity === 1 ? "ingresso" : "ingressos"} · {brl(s.revenue)}
+          {suggestions.map((s) => {
+            const unica = s.people.length === 1 ? s.people[0] : null;
+            return (
+              <li key={s.code} className="space-y-3 rounded-2xl border p-4">
+                <div>
+                  <p className="break-all font-mono text-sm font-semibold">{s.code}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {s.quantity} {s.quantity === 1 ? "ingresso vendido" : "ingressos vendidos"} · {brl(s.revenue)}
+                    {s.discount && <> · {formatDiscount(s.discount)} de desconto</>}
+                  </p>
+                </div>
+                <p className="text-sm">
+                  {unica ? <>Parece ser de <b>{unica.name}</b>{unica.codes[0] && <>, que já usa {unica.codes[0]}</>}.</> : "Mais de uma pessoa tem esse nome. De quem é o cupom?"}
+                  {s.batches.length > 0 && !unica?.outsideRanking && <> No ranking: <b>{porLote(s)}</b>.</>}
+                  {unica?.outsideRanking && " Esta pessoa está fora do ranking: a venda só entra na linha de cupons dela."}
                 </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {s.people.map((p) => (
-                  <Button key={p.id} size="sm" variant={s.people.length === 1 ? "default" : "outline"} disabled={saving} onClick={() => onApprove(s.code, p)}>
-                    {s.people.length === 1 ? `Aprovar para ${p.name}` : p.name}
-                    {p.outsideRanking && " (fora do ranking)"}
-                  </Button>
-                ))}
-              </div>
-            </li>
-          ))}
+                <div className="flex flex-wrap gap-2">
+                  {s.people.map((p) => (
+                    <Button key={p.id} size="sm" variant={unica ? "default" : "outline"} disabled={saving} onClick={() => onApprove(s.code, p)} className="h-auto min-h-9 whitespace-normal text-left">
+                      {unica ? `Sim, é de ${p.name}` : `${p.name}${p.codes[0] ? ` · ${p.codes[0]}` : ""}${p.outsideRanking ? " (não pontua)" : ""}`}
+                    </Button>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Decidir depois</Button>
+        <div className="space-y-2 rounded-2xl bg-muted p-4 text-sm">
+          <p className="font-semibold">O que muda quando você confirma</p>
+          <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+            <li><b className="text-foreground">Ranking:</b> a pessoa ganha as vendas no lote em que aconteceram. A posição dos colegas pode mudar, até em lote encerrado.</li>
+            <li><b className="text-foreground">Vendas por canal:</b> o que estava em "Sem canal identificado" passa para a meta da Equipe CUPOLA.</li>
+            <li><b className="text-foreground">Próximas vendas:</b> com este cupom, já contam sozinhas.</li>
+            <li><b className="text-foreground">Não muda:</b> total de ingressos, receita e meta do evento.</li>
+          </ul>
+        </div>
+        <DialogFooter className="items-center gap-2 sm:justify-between">
+          <p className="text-xs text-muted-foreground">Na dúvida, fale com a pessoa antes. Sua confirmação fica nos Logs.</p>
+          <Button variant="ghost" onClick={onClose} className="shrink-0">Decidir depois</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

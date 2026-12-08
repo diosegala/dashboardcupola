@@ -1,4 +1,5 @@
 import { normalizeCode, parseCoupon, type CouponPerson } from "@/lib/coupons";
+import { batchOf, batchOrder } from "@/lib/batches";
 import { chave } from "@/lib/invoicedTickets";
 import { ticketCategory } from "@/lib/ticketCategory";
 
@@ -9,6 +10,8 @@ export interface CouponSuggestion<P> {
   discount: string | null;
   quantity: number;
   revenue: number;
+  // Ingressos em cada lote: onde a aprovação soma no ranking.
+  batches: { batch: string; quantity: number }[];
   // Da mais provável para a menos provável.
   people: P[];
 }
@@ -45,11 +48,17 @@ export function couponSuggestions<P extends CouponPerson>(sales: Sale[], people:
     let s = porCodigo.get(code);
     if (!s) {
       const notas = people.map((p) => [p, semelhanca(code, p)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-      s = { code, discount: c.discount, quantity: 0, revenue: 0, people: notas.map(([p]) => p) };
+      s = { code, discount: c.discount, quantity: 0, revenue: 0, batches: [], people: notas.map(([p]) => p) };
       porCodigo.set(code, s);
     }
     s.quantity += t.quantity || 0;
     s.revenue += Number(t.total_price || 0);
+    const batch = batchOf(t.ticket_type);
+    if (!batch) return;
+    const b = s.batches.find((x) => x.batch === batch);
+    if (b) b.quantity += t.quantity || 0;
+    else s.batches.push({ batch, quantity: t.quantity || 0 });
+    s.batches.sort((x, y) => batchOrder(x.batch) - batchOrder(y.batch));
   });
   return [...porCodigo.values()].filter((s) => s.people.length > 0).sort((a, b) => b.quantity - a.quantity || a.code.localeCompare(b.code));
 }

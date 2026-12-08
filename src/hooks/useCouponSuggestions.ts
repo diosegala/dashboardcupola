@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useEvent } from "@/hooks/useEvent";
 import { COUPON_PEOPLE_KEY, useCouponPeople, type CouponPersonRow } from "@/hooks/useCouponPeople";
+import { useEventBatches } from "@/hooks/useEventBatches";
+import { withBatchByDate } from "@/lib/batches";
 import { normalizeCode } from "@/lib/coupons";
 import { couponSuggestions } from "@/lib/couponSuggestions";
 import { fetchAllPages } from "@/lib/fetchPages";
@@ -16,6 +18,7 @@ class JaAprovado extends Error {}
 export function useCouponSuggestions() {
   const { event } = useEvent();
   const people = useCouponPeople();
+  const lotes = useEventBatches();
   const queryClient = useQueryClient();
   const eventId = event.sympla_event_id ?? "";
   const vendas = useQuery({
@@ -24,7 +27,7 @@ export function useCouponSuggestions() {
     refetchInterval: CINCO_MIN,
     queryFn: () =>
       fetchAllPages((from, to) =>
-        supabase.from("ticket_sales").select("coupon_code, status, quantity, total_price, unit_price, ticket_type")
+        supabase.from("ticket_sales").select("coupon_code, status, quantity, total_price, unit_price, ticket_type, sold_at")
           .eq("event_id", eventId).not("coupon_code", "is", null).not("sympla_order_id", "like", "pendente-%").order("id").range(from, to),
       { throwOnError: true }),
   });
@@ -44,10 +47,12 @@ export function useCouponSuggestions() {
 
   // Espera o cadastro vir do banco: com a cópia guardada no navegador, um cupom já aprovado voltaria a aparecer.
   const pronto = people.isFetchedAfterMount;
-  const suggestions = useMemo(
-    () => (pronto && vendas.data && people.data ? couponSuggestions(vendas.data, people.data) : []),
-    [pronto, vendas.data, people.data],
-  );
+  // Lote pela data da venda, a mesma regra do ranking. Sem calendário, vale o lote do nome do ingresso.
+  const suggestions = useMemo(() => {
+    if (!pronto || !vendas.data || !people.data || lotes.isLoading) return [];
+    const calendario = (lotes.data ?? []).filter((l) => l.event_id === event.id);
+    return couponSuggestions(calendario.length ? withBatchByDate(vendas.data, calendario) : vendas.data, people.data);
+  }, [pronto, vendas.data, people.data, lotes.isLoading, lotes.data, event.id]);
 
   // Aprovar = incluir o código na ficha. O banco registra no log quem aprovou, com o antes e o depois.
   const approve = useMutation({
@@ -55,15 +60,15 @@ export function useCouponSuggestions() {
       const { data, error } = await supabase.from("coupon_people").select("id, name, codes");
       if (error) throw error;
       const dono = data.find((p) => (p.codes ?? []).some((c) => normalizeCode(c) === code));
-      if (dono) throw new JaAprovado(`${code} já foi aprovado para ${dono.name}.`);
+      if (dono) throw new JaAprovado(`${code} já foi confirmado para ${dono.name}.`);
       const ficha = data.find((p) => p.id === person.id);
       if (!ficha) throw new Error("Esta ficha não existe mais. Atualize a página.");
       // .select() confirma a gravação: sem permissão, o banco não devolve erro, só nenhuma linha.
       const r = await supabase.from("coupon_people").update({ codes: [...(ficha.codes ?? []), code] }).eq("id", person.id).select("id");
       if (r.error) throw r.error;
-      if (!r.data?.length) throw new Error("Você não tem permissão para aprovar este cupom.");
+      if (!r.data?.length) throw new Error("Você não tem permissão para confirmar este cupom.");
     },
-    onSuccess: (_, { code, person }) => toast.success(`${code} aprovado. As vendas já contam para ${person.name}.`),
+    onSuccess: (_, { code, person }) => toast.success(`${code} confirmado. As vendas já contam para ${person.name}.`),
     onError: (e: Error) => (e instanceof JaAprovado ? toast.info(e.message) : toast.error(traduzirErro(e))),
     onSettled: () => queryClient.invalidateQueries({ queryKey: COUPON_PEOPLE_KEY }),
   });

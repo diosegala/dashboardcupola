@@ -16,6 +16,9 @@ describe("cupons parecidos com os da equipe", () => {
     expect(sugestoes(venda("10.00% - FABIANA10"), venda("10.00% - FABIANA10"))).toEqual([["FABIANA10", 2, ["Fabiana"]]]));
   it("nome repetido na equipe: mostra as opções, a ficha com o mesmo cupom primeiro", () =>
     expect(sugestoes(venda("20.00% - LETICIA20"))).toEqual([["LETICIA20", 1, ["Leticia B", "Letícia A"]]]));
+  it("separa os ingressos por lote", () =>
+    expect(couponSuggestions([venda("10.00% - FABIANA10"), { ...venda("10.00% - FABIANA10"), ticket_type: "Lote 1 | VIP" }, venda("10.00% - FABIANA10")], equipe)[0].batches)
+      .toEqual([{ batch: "Lote 1", quantity: 1 }, { batch: "Lote 2", quantity: 2 }]));
   it("aceita grafia diferente e letras do sobrenome", () => {
     expect(sugestoes(venda("10.00% - SUELEN10"))[0][2]).toEqual(["Suellen"]);
     expect(sugestoes(venda("10.00% - ISABELLESA10"))[0][2]).toEqual(["Isabelle"]);
