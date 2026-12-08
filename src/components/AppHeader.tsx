@@ -6,6 +6,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { firstName } from "@/lib/personName";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { EventSelector } from "@/components/EventSelector";
+import { CouponApproval } from "@/components/CouponApproval";
 
 export function AppHeader() {
   const { profile, signOut, user, viewingAsSeller, setViewingAsSeller, teamView, isAdmin } = useAuth();
@@ -30,6 +31,7 @@ export function AppHeader() {
         </button>
       )}
       <div className="ml-auto flex items-center gap-2">
+        {isAdmin && !viewingAsSeller && <CouponApproval />}
         <ThemeToggle />
         <Link to="/perfil" title="Meu perfil" className="hidden max-w-[160px] truncate text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:inline">
           {firstName(profile?.name, user?.email)}
