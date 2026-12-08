@@ -69,11 +69,11 @@ type Andamento =
   | { tipo: "erro"; texto: string }
   | { tipo: "feito"; person: CouponPersonRow | null };
 
-// Ganho por lote: "1 venda no Lote 1 e 2 vendas no Lote 2".
-const vendas = (n: number) => `${n} ${n === 1 ? "venda" : "vendas"}`;
+// Ganho por lote: "1 ingresso no Lote 1 e 2 ingressos no Lote 2".
+const ingressos = (n: number) => `${n} ${n === 1 ? "ingresso" : "ingressos"}`;
 const noLote = (b: string) => (b === PRE_VENDA ? `na ${b}` : `no ${b}`);
 const ganho = (s: Sugestao) =>
-  s.batches.map((b) => `${vendas(b.quantity)} ${noLote(b.batch)}`).join(", ").replace(/, ([^,]*)$/, " e $1") || vendas(s.quantity);
+  s.batches.map((b) => `${ingressos(b.quantity)} ${noLote(b.batch)}`).join(", ").replace(/, ([^,]*)$/, " e $1") || ingressos(s.quantity);
 
 interface CartaoProps {
   s: Sugestao;
@@ -267,7 +267,7 @@ export function CouponApprovalDialog({ suggestions, people, emails, approve, dis
             <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
           </summary>
           <ul className="list-disc space-y-1 px-4 pb-4 pl-8 text-muted-foreground">
-            <li><b className="text-foreground">Ranking:</b> a pessoa ganha as vendas no lote em que aconteceram. A posição dos colegas pode mudar, até em lote encerrado.</li>
+            <li><b className="text-foreground">Ranking:</b> a pessoa ganha os ingressos no lote em que foram vendidos. A posição dos colegas pode mudar, até em lote encerrado.</li>
             <li><b className="text-foreground">Vendas por canal:</b> o que estava em "Sem canal identificado" passa para a meta da Equipe CUPOLA.</li>
             <li><b className="text-foreground">Próximas vendas:</b> com este cupom, já contam sozinhas.</li>
             <li><b className="text-foreground">Não muda:</b> total de ingressos, receita e meta do evento.</li>

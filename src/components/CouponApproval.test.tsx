@@ -69,7 +69,7 @@ it("só diz que confirmou depois de gravar, e o resultado fica na janela", async
   expect(screen.queryByText("Outro administrador já resolveu")).toBeNull();
   await act(async () => gravou());
   expect(screen.getByText("Confirmado: é de Fabiana")).toBeTruthy();
-  expect(screen.getByText("Fabiana ganhou 1 venda no Lote 2. Já conta no ranking.")).toBeTruthy();
+  expect(screen.getByText("Fabiana ganhou 1 ingresso no Lote 2. Já conta no ranking.")).toBeTruthy();
   expect(screen.getByText("Tudo resolvido")).toBeTruthy();
   expect(screen.queryByLabelText(/para confirmar/)).toBeNull();
 

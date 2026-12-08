@@ -20,7 +20,7 @@ export const METRIC_INFO: Record<string, string> = {
   "Códigos em circulação": "Quantidade de códigos de cupom diferentes usados em ingressos aprovados do evento.",
   "Vendas com cupom": "Números da Sympla: ingressos aprovados que usaram algum cupom, de qualquer tipo. Faturados internos não têm cupom na compra; eles somam no cupom de quem vendeu só no ranking.",
   "Vendas sem cupom": "Números da Sympla: ingressos pagos sem nenhum código de cupom. É a mesma linha \"Sem cupom\" da lista abaixo. Faturados internos ficam de fora, porque não usam cupom.",
-  "Hall da fama": "Quem da equipe venceu mais lotes. Só contam lotes já encerrados; o vigente entra quando virar. Se um lote terminar empatado em 1º, a vitória vale para todos os empatados. Mesma quantidade de lotes fica na mesma posição, com a vitória mais recente primeiro. Aparecem 3 pessoas; Ver mais abre as demais.",
+  "Hall da fama": "Quem da equipe venceu mais lotes. Só contam lotes já encerrados; o vigente entra quando virar. Empate em ingressos no 1º lugar segue o desempate do ranking. Mesma quantidade de lotes fica na mesma posição, com a vitória mais recente primeiro. Aparecem 3 pessoas; Ver mais abre as demais.",
   "Cupons em uso": "Todos os cupons usados no evento, do mais usado para o menos usado. O grupo é identificado pelo código (equipe, resgate, palestrantes, parceiros). Vendas faturadas somam no cupom da equipe de quem vendeu (ex.: SUELLEN5) e contam como venda normal. Cupons da mesma pessoa aparecem juntos numa linha só, com o nome dela (ex.: Leticia B soma LETICIAC5, LETICIA10 e LETICIA15). A pizza mostra os 5 mais usados do filtro atual; o resto fica em Outros. A linha Sem cupom soma os ingressos pagos na Sympla sem nenhum código. No centro da pizza só entram os usos de cupom: a fatia Sem cupom aparece à parte e não soma nesse total.",
   // Aba Comercial (definições do ds-summit)
   "Meta de ingressos pagantes":
@@ -61,7 +61,7 @@ export const METRIC_INFO: Record<string, string> = {
   Cupons:
     "Cupons usados nos ingressos emitidos, separados por grupo: Faturados (negócios ganhos no Pipedrive, por vendedor), Resgate (GANHADOR ou RESGATE), Palestrantes, Equipe CUPOLA (nome + 5, com 5% de desconto) e Parceiros e outros.",
   "Ranking da equipe":
-    "Pagantes vendidos com o cupom de cada pessoa da equipe CUPOLA, lote a lote. Na linha do tempo, o lote atual abre primeiro; os lotes anteriores podem ser consultados e os futuros só entram no dia de início. Os 4 primeiros ficam em destaque, com a largura proporcional às vendas, e Ver mais abre os demais. Quem ainda não vendeu no lote não aparece. Passe o mouse no nome para ver o cupom. Quem está marcado como fora do ranking não entra, mesmo vendendo.",
+    "Ingressos pagos vendidos por cada pessoa da equipe CUPOLA, lote a lote: com o cupom dela na Sympla ou em venda faturada. Conta ingresso, não compra: uma compra com 2 ingressos soma 2. No empate, fica na frente quem vendeu o maior valor; se o valor também for igual, quem chegou primeiro àquela quantidade. Na linha do tempo, o lote atual abre primeiro; os lotes anteriores podem ser consultados e os futuros só entram no dia de início. Os 4 primeiros ficam em destaque, com a largura proporcional aos ingressos, e Ver mais abre os demais. Quem ainda não vendeu no lote não aparece. Passe o mouse no nome para ver o cupom. Quem está marcado como fora do ranking não entra, mesmo vendendo.",
 
   // Página Configurações
   "Cupons dela":
