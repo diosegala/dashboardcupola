@@ -29,8 +29,8 @@ describe("Imobi é canal, não equipe", () => {
   });
   it("link da Imobi conta; link de empresa com imobi no nome, não", () => {
     expect(canalDe(v({ utm_source: "imobireport", utm_medium: "educacao" }))).toBe("Imobi Report");
-    expect(canalDe(v({ utm_source: "conexaoimobi", utm_medium: "isabelle" }))).toBe("Sem canal identificado");
-    expect(canalDe(v({ utm_source: "imobiliariax", utm_medium: "isabelle" }))).toBe("Sem canal identificado");
+    expect(canalDe(v({ utm_source: "conexaoimobi", utm_medium: "isabelle" }))).toBe("Atendimento Educação");
+    expect(canalDe(v({ utm_source: "imobiliariax", utm_medium: "parceria" }))).toBe("Sem canal identificado");
   });
   it("o link segue valendo antes do cupom", () => expect(canalDe(v({ coupon_code: "5.00% - IMOBI5", utm_source: "linkedin", utm_medium: "bdr" }))).toBe("BDR"));
 });
