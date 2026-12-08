@@ -86,5 +86,5 @@ export function useCouponSuggestions() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: COUPON_PEOPLE_KEY }),
   });
 
-  return { suggestions, emails: contas.data ?? SEM_EMAILS, approve };
+  return { suggestions, emails: contas.data ?? SEM_EMAILS, approve, checkedAt: vendas.dataUpdatedAt };
 }

@@ -3,51 +3,47 @@ import { Bell, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useAuth } from "@/hooks/useAuth";
 import { useCouponSuggestions } from "@/hooks/useCouponSuggestions";
 import type { CouponPersonRow } from "@/hooks/useCouponPeople";
+import { hojeBrasilia } from "@/lib/batchCalendar";
 import { PRE_VENDA } from "@/lib/batches";
 import { formatDiscount } from "@/lib/coupons";
 import type { CouponSuggestion } from "@/lib/couponSuggestions";
 
 type Sugestao = CouponSuggestion<CouponPersonRow>;
-const VISTOS = "cupola-cupons-vistos";
+const ABERTO_EM = "cupola-cupons-aberto-em";
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
-function lerVistos(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(VISTOS) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-// Sino e janela para administradores: cupom novo que parece ser da equipe espera a aprovação de um deles.
-// A janela abre sozinha uma vez por cupom; o sino fica até alguém aprovar.
+// Sino e janela para administradores: cupom novo que parece ser da equipe espera a confirmação de um deles.
+// A janela abre sozinha no máximo uma vez por dia (Brasília) para cada administrador, até alguém confirmar; o sino fica.
+// O dia fica guardado no navegador: em outro aparelho, a janela abre de novo.
 export function CouponApproval() {
-  const { suggestions, emails, approve } = useCouponSuggestions();
+  const { user } = useAuth();
+  const { suggestions, emails, approve, checkedAt } = useCouponSuggestions();
   const [aberto, setAberto] = useState(false);
-  const codigos = suggestions.map((s) => s.code).join(",");
+  const temCupom = suggestions.length > 0;
+  const chave = `${ABERTO_EM}-${user?.id ?? ""}`;
 
+  // checkedAt muda a cada leitura das vendas: painel aberto de um dia para o outro também mostra a janela.
   useEffect(() => {
-    if (!codigos) return setAberto(false);
-    const vistos = lerVistos();
-    if (codigos.split(",").some((c) => !vistos.includes(c))) setAberto(true);
-  }, [codigos]);
-
-  const fechar = () => {
-    setAberto(false);
+    if (!temCupom) return setAberto(false);
+    const hoje = hojeBrasilia();
     try {
-      localStorage.setItem(VISTOS, JSON.stringify([...new Set([...lerVistos(), ...suggestions.map((s) => s.code)])]));
+      if (localStorage.getItem(chave) === hoje) return;
+      localStorage.setItem(chave, hoje);
     } catch {
-      /* sem armazenamento: a janela volta a abrir na próxima visita */
+      // Sem armazenamento não há como lembrar o dia: fica só o sino, para não abrir a toda hora.
+      return;
     }
-  };
+    setAberto(true);
+  }, [temCupom, chave, checkedAt]);
 
   if (!suggestions.length) return null;
   return (
     <>
       <CouponBell total={suggestions.length} onClick={() => setAberto(true)} />
-      <CouponApprovalDialog open={aberto} onClose={fechar} suggestions={suggestions} emails={emails} saving={approve.isPending} onApprove={(code, person) => approve.mutate({ code, person })} />
+      <CouponApprovalDialog open={aberto} onClose={() => setAberto(false)} suggestions={suggestions} emails={emails} saving={approve.isPending} onApprove={(code, person) => approve.mutate({ code, person })} />
     </>
   );
 }
