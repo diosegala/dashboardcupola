@@ -26,6 +26,13 @@ describe("canal de venda", () => {
     expect(cupomDePatrocinador("40.00% - MAXIMIZA40", ["Outra Empresa"])).toBe(false);
     expect(cupomDePatrocinador("5.00% - KARINY5", ["Kariny Imóveis"])).toBe(false);
   });
+  it("link de parceria marcado com isabelle → Atendimento Educação, salvo cupom com dono", () => {
+    expect(canalDe(v({ utm_source: "valedominho", utm_medium: "isabelle", coupon_code: "R$ 182.10 - VALEDOMINHO" }))).toBe("Atendimento Educação");
+    expect(canalDe(v({ coupon_code: "R$ 182.10 - VALEDOMINHO" }))).toBe("Atendimento Educação");
+    expect(canalDe(v({ utm_source: "metaimoveis", utm_medium: "isabelle", coupon_code: "R$ 100.00 - METAIMOVEIS" }))).toBe("Atendimento Educação");
+    expect(canalDe(v({ utm_source: "outra", utm_medium: "isabelle", coupon_code: "5.00% - KARINY5" }))).toBe("Equipe CUPOLA");
+    expect(canalDe(v({ utm_source: "outra", utm_medium: "isabelle", coupon_code: "MAXIMIZA40", sponsor_coupon: true }))).toBe("Patrocinadores");
+  });
   it("faturado da Bello → BDR", () => expect(canalDe(v({ source: "pipedrive", seller: "Leticia Bello" }))).toBe("BDR"));
   it("faturado de outro vendedor → Equipe CUPOLA", () => expect(canalDe(v({ source: "pipedrive", seller: "Kariny Silva" }))).toBe("Equipe CUPOLA"));
   it("sem link e sem cupom → Sem canal identificado", () => expect(canalDe(v())).toBe("Sem canal identificado"));

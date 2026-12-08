@@ -15,6 +15,7 @@ export const CANAIS = [
   "Redes sociais",
   "Associações e Redes",
   "Influenciadores",
+  "Atendimento Educação",
 ] as const;
 export const SEM_CANAL = "Sem canal identificado";
 
@@ -65,6 +66,10 @@ function vendedorBello(seller: unknown): boolean {
   return !!personBySeller(seller)?.codes.some(cupomBello);
 }
 
+// Parceria do Atendimento Educação: link marcado com "isabelle" no medium, ou o cupom VALEDOMINHO sem link.
+// Não conta para ninguém da equipe, a não ser que o cupom seja de uma pessoa ou de patrocinador (08/12/2026).
+const linkDeParceria = (medium: string) => medium === "isabelle";
+
 // Canal pelo link parametrizado; null quando o link não identifica canal.
 function canalDoLink(source: string, medium: string): string | null {
   const ambos = `${source} ${medium}`;
@@ -74,6 +79,8 @@ function canalDoLink(source: string, medium: string): string | null {
   // "imobi" no começo da palavra: conexaoimobi e imobiliaria são outras empresas.
   if (/(^|[^a-z])imobi(?!l)/.test(ambos)) return "Imobi Report";
   if (/patrocin/.test(ambos)) return "Patrocinadores";
+  // O source é o nome do parceiro: não pode ser lido como anúncio ou rede social. Decide o cupom e, sem dono, a parceria.
+  if (linkDeParceria(medium)) return null;
   if (/(^|\s)(rd[-\s]?station|rd|e-?mail)/.test(ambos)) return "E-mail marketing";
   if (/rodrigo/.test(medium) && /(instagram|^ig$)/.test(source)) return "Instagram Rodrigo";
   if (/(meta|facebook|fb|google|ads|cpc|paid)/.test(ambos)) return "Anúncios";
@@ -93,7 +100,9 @@ export function canalDe(t: Ticket): string {
     if (cupomImobi(t.coupon_code)) return "Imobi Report";
     if (t.sponsor_coupon) return "Patrocinadores";
     if (parseCoupon(t.coupon_code)?.group === "equipe") return "Equipe CUPOLA";
+    if (parseCoupon(t.coupon_code)?.code === "VALEDOMINHO") return "Atendimento Educação";
   }
+  if (linkDeParceria(texto(t.utm_medium))) return "Atendimento Educação";
   return SEM_CANAL;
 }
 
