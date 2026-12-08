@@ -87,6 +87,12 @@ export function outsideTeamBySeller(seller: unknown): string | null {
   return p.codes[0] ?? p.name.toUpperCase();
 }
 
+// Imobi Report é canal de venda, não pessoa da equipe: IMOBI5 não pode cair na regra "nome + 5".
+// IMOBILIARIA… é outra coisa e fica de fora.
+export function cupomImobi(code: string | null | undefined): boolean {
+  return /^IMOBI(?!L)/.test(normalizeCode((code ?? "").replace(/^.*\s-\s/, "")));
+}
+
 export interface ParsedCoupon {
   code: string;
   // Desconto como a Sympla envia: "10.00%" ou "R$ 944.55".
@@ -112,6 +118,7 @@ export function parseCoupon(raw: string | null | undefined): ParsedCoupon | null
   if (kind === "faturado") group = "faturado";
   else if (/^GANHADOR|RESGATE/.test(code)) group = "resgate";
   else if (/PALESTR|SPEAKER/.test(code)) group = "palestrante";
+  else if (cupomImobi(code)) group = "parceiro";
   else if (pessoa || (TEAM_CODE.test(code) && (percent === null || percent === TEAM_DISCOUNT))) group = "equipe";
   return { code, discount, kind, group };
 }
