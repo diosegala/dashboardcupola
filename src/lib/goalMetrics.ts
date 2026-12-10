@@ -6,8 +6,6 @@
 // canal: um valor por canal de venda em cada lote (canal em quota_key, lote em ticket_type)
 export type GoalScope = "evento" | "periodo" | "lote" | "cota" | "ano" | "canal";
 
-// Canais de venda sugeridos na meta por canal (os mesmos nomes da aba Marketing › Links). Outro nome pode ser digitado.
-export const CANAIS_DE_VENDA = ["BDR", "Anúncios", "Equipe CUPOLA", "Imobi Report", "E-mail marketing", "Patrocinadores", "Instagram Rodrigo", "Redes sociais"];
 export type GoalUnit = "num" | "brl" | "pct";
 
 export interface GoalDef {

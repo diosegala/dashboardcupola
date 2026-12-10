@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTicketTypes } from "@/hooks/useTicketTypes";
 import { useSponsorshipConfig } from "@/hooks/useSponsorship";
-import { CANAIS_DE_VENDA, type GoalDef } from "@/lib/goalMetrics";
+import type { GoalDef } from "@/lib/goalMetrics";
+import { CANAIS, canalDaMeta } from "@/lib/salesChannel";
 import { batchOf, batchOrder, lotesParaLista, PRE_VENDA } from "@/lib/batches";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +81,7 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
     setDe(goal?.period_start ?? dia(new Date()));
     setAte(goal?.period_end ?? (def?.scope === "periodo" ? dia(endOfWeek(new Date(), { weekStartsOn: 4 })) : eventEnd));
     setLote(goal?.ticket_type ?? null);
-    setCota(goal?.quota_key ?? null);
+    setCota(def?.scope === "canal" ? canalDaMeta(goal?.quota_key) : goal?.quota_key ?? null);
     setAno(goal?.receipt_year ? String(goal.receipt_year) : String(new Date().getFullYear()));
   }, [open, goal, def, eventEnd]);
 
@@ -94,7 +95,7 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
     ate >= de &&
     (def.scope !== "lote" || !!lote) &&
     (def.scope !== "cota" || !!cota) &&
-    (!porCanal || (!!lote && !!cota?.trim())) &&
+    (!porCanal || (!!lote && !!canalDaMeta(cota))) &&
     (def.scope !== "ano" || (Number.isInteger(anoNum) && anoNum >= 2000 && anoNum <= 2100));
 
   return (
@@ -115,18 +116,24 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
                 period_start: de,
                 period_end: ate,
                 ticket_type: def.scope === "lote" || porCanal ? lote : null,
-                quota_key: def.scope === "cota" ? cota : porCanal ? (cota ?? "").trim() : null,
+                quota_key: def.scope === "cota" ? cota : porCanal ? canalDaMeta(cota) : null,
                 receipt_year: def.scope === "ano" ? anoNum : null,
               });
           }}
         >
           {porCanal && (
             <div className="space-y-2">
-              <Label htmlFor="meta-canal">Canal</Label>
-              <Input id="meta-canal" list="canais-de-venda" value={cota ?? ""} onChange={(ev) => setCota(ev.target.value)} placeholder="Escolha ou digite o canal" />
-              <datalist id="canais-de-venda">
-                {CANAIS_DE_VENDA.map((c) => <option key={c} value={c} />)}
-              </datalist>
+              <Label>Canal</Label>
+              <Select value={cota ?? ""} onValueChange={setCota}>
+                <SelectTrigger id="meta-canal">
+                  <SelectValue placeholder="Escolha o canal" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CANAIS.map((c) => (
+                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           )}
 

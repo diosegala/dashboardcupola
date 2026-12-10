@@ -1,0 +1,43 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 8080,
+      "autoPort": true
+    },
+    {
+      "name": "cupons",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../SUMMIT-cupons",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "8093"
+      ],
+      "port": 8093
+    },
+    {
+      "name": "ranking",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../SUMMIT-ranking",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "8094"
+      ],
+      "port": 8094
+    }
+  ]
+}

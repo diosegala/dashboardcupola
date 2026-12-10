@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CUPOLA Eventos DS</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xNCAtMTQgMTA3LjcgMTA3LjciPjxyZWN0IHg9Ii0xNCIgeT0iLTE0IiB3aWR0aD0iMTA3LjciIGhlaWdodD0iMTA3LjciIHJ4PSIyMiIgZmlsbD0iIzBGMTExNCIvPjxnIGZpbGw9IiNCMEY5MEEiPjxyZWN0IHg9IjMxLjkiIHk9IjYzLjgiIHdpZHRoPSIxNS45IiBoZWlnaHQ9IjE1LjkiIHJ4PSIxLjkiLz48cmVjdCB5PSIzMS45IiB3aWR0aD0iMTUuOSIgaGVpZ2h0PSIxNS45IiByeD0iMS45Ii8+PHJlY3QgeD0iNDcuOCIgeT0iMTUuOSIgd2lkdGg9IjE1LjkiIGhlaWdodD0iMTUuOSIgcng9IjEuOSIvPjxwYXRoIGQ9Ik00NS45LDBoLTEyLjJjLTEsMC0xLjkuOC0xLjksMS45djEuMmgwYzAsNy4xLTUuOCwxMi45LTEyLjksMTIuOWgtMS4yYy0xLDAtMS45LjgtMS45LDEuOXYxMi4yYzAsMSwuOCwxLjksMS45LDEuOWgxMi4yYzEsMCwxLjktLjgsMS45LTEuOXYtMS4yYzAtNy4xLDUuOC0xMi45LDEyLjktMTIuOWgxLjJjMSwwLDEuOS0uOCwxLjktMS45VjEuOWMwLTEtLjgtMS45LTEuOS0xLjlaIi8+PHBhdGggZD0iTTc3LjgsMzEuOWgtMTIuMmMtMSwwLTEuOS44LTEuOSwxLjl2MS4yaDBjMCw3LjEtNS44LDEyLjktMTIuOSwxMi45aC0xLjJjLTEsMC0xLjkuOC0xLjksMS45djEyLjJjMCwxLC44LDEuOSwxLjksMS45aDEyLjJjMSwwLDEuOS0uOCwxLjktMS45di0xLjJjMC03LjEsNS44LTEyLjksMTIuOS0xMi45aDEuMmMxLDAsMS45LS44LDEuOS0xLjl2LTEyLjJjMC0xLS44LTEuOS0xLjktMS45aDBaIi8+PHBhdGggZD0iTTQ1LjksMzEuOWgtMTIuMmMtMSwwLTEuOS44LTEuOSwxLjl2MS4yYzAsNy4xLTUuOCwxMi45LTEyLjksMTIuOWgtMS4yYy0xLDAtMS45LjgtMS45LDEuOXYxMi4yYzAsMSwuOCwxLjksMS45LDEuOWgxMi4yYzEsMCwxLjktLjgsMS45LTEuOXYtMS4yaDBjMC03LjEsNS44LTEyLjksMTIuOS0xMi45aDEuMmMxLDAsMS45LS44LDEuOS0xLjl2LTEyLjJjMC0xLS44LTEuOS0xLjktMS45WiIvPjwvZz48L3N2Zz4K"/>
+<script>
+/* Tema: segue o navegador até a pessoa escolher. A escolha salva vence o navegador. */
+(function(){
+  var KEY='cupola-summit-tema', saved=null;
+  try{ saved=localStorage.getItem(KEY); }catch(e){}
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+  document.documentElement.dataset.theme = saved || (mq.matches?'dark':'light');
+  document.documentElement.classList.add('js');
+  mq.addEventListener && mq.addEventListener('change',function(e){
+    var cur=null; try{ cur=localStorage.getItem(KEY); }catch(_){}
+    if(!cur) document.documentElement.dataset.theme = e.matches?'dark':'light';
+  });
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Boldonse&family=Funnel+Display:wght@300..800&display=swap" rel="stylesheet"/>
+<style>
+/* ==========================================================
+   CUPOLA SUMMIT · DESIGN SYSTEM v1
+   Identidade herdada de cupola.com.br (kit Elementor):
+   lima #B0F90A · preto #0F1114 · areia #F5F2EB/#FAF7F1/#F4EFE6
+   azul #3D36FF · grafite #3A3F47 · Boldonse + Funnel Display
+   Layout: barra superior fixa + abas Comercial | Marketing, grade de 12 colunas.
+   ========================================================== */
+:root{
+  /* Marca (fixos nos dois temas) */
+  --lima:#B0F90A; --lima-20:#B0F90A33; --preto:#0F1114; --areia:#F5F2EB;
+  --azul:#3D36FF; --grafite:#3A3F47;
+
+  /* Tema claro */
+  --bg:#FAF7F1; --bg-alt:#F4EFE6; --surface:#FFFFFF; --surface-2:#F5F2EB;
+  --ink:#0F1114; --ink-2:#3A3F47; --muted:#6B6F76; --line:#E6E0D3; --line-strong:#D3CBB9;
+  --accent-fill:var(--lima); --on-accent:#0F1114; --accent-text:#3F6B00;
+  --link:#3D36FF; --focus:#3D36FF;
+  --ok:#1E8E4E; --ok-bg:#E3F4E8; --warn:#B86E00; --warn-bg:#FBEFD9; --bad:#C8372D; --bad-bg:#FBE4E1;
+  --c1:#3D36FF; --c2:#8CCB00; --c3:#3A3F47; --c4:#A9A6FF; --c5:#C9BFA8;
+  --grid:rgba(15,17,20,.06); --glow:0 0 0 rgba(0,0,0,0);
+  --shadow:0 1px 2px rgba(15,17,20,.04),0 8px 24px -12px rgba(15,17,20,.14);
+  --font-display:'Boldonse','Funnel Display',system-ui,sans-serif;
+  --font:'Funnel Display',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r-sm:10px; --r-md:16px; --r-lg:24px; --r-pill:99px;
+  --ease:cubic-bezier(.16,1,.3,1); --t-fast:160ms; --t:320ms; --t-slow:700ms;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1114; --bg-alt:#13161A; --surface:#171A1F; --surface-2:#1E2228;
+  --ink:#F5F2EB; --ink-2:#D6D2C8; --muted:#9A9FA7; --line:#262A31; --line-strong:#353A42;
+  --accent-text:#B0F90A; --link:#8E8AFF; --focus:#B0F90A;
+  --ok:#5FD08C; --ok-bg:#12291C; --warn:#F2B451; --warn-bg:#2B2212; --bad:#FF7A6E; --bad-bg:#2E1715;
+  --c1:#7D78FF; --c2:#B0F90A; --c3:#D6D2C8; --c4:#4B47B8; --c5:#7A7466;
+  --grid:rgba(245,242,235,.05); --glow:0 0 40px rgba(176,249,10,.18);
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 12px 32px -16px rgba(0,0,0,.6);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1114; --bg-alt:#13161A; --surface:#171A1F; --surface-2:#1E2228;
+  --ink:#F5F2EB; --ink-2:#D6D2C8; --muted:#9A9FA7; --line:#262A31; --line-strong:#353A42;
+  --accent-text:#B0F90A; --link:#8E8AFF; --focus:#B0F90A;
+  --ok:#5FD08C; --ok-bg:#12291C; --warn:#F2B451; --warn-bg:#2B2212; --bad:#FF7A6E; --bad-bg:#2E1715;
+  --c1:#7D78FF; --c2:#B0F90A; --c3:#D6D2C8; --c4:#4B47B8; --c5:#7A7466;
+  --grid:rgba(245,242,235,.05); --glow:0 0 40px rgba(176,249,10,.18);
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 12px 32px -16px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font);
+  -webkit-font-smoothing:antialiased;transition:background var(--t) var(--ease),color var(--t) var(--ease)}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;margin:0}
+p{margin:0}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Barra superior ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink)}
+.brand{align-items:center}.brand-logo{height:22px;width:auto;display:block;color:var(--ink)}
+.brand span{padding-left:10px;border-left:1px solid var(--line-strong)}
+.logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.logo-tile{border-radius:var(--r-lg);border:1px solid var(--line);min-height:170px;display:flex;flex-direction:column;justify-content:space-between;padding:20px;gap:16px}
+.logo-tile .art{flex:1;display:grid;place-items:center}
+.logo-tile svg{max-width:100%;height:auto}
+.logo-tile small{font-size:12px;color:inherit;opacity:.7}
+.lt-light{background:#FFFFFF;color:#0F1114}.lt-dark{background:#0F1114;color:#F5F2EB;border-color:#262A31}.lt-lime{background:#B0F90A;color:#0F1114;border-color:#B0F90A}.lt-sand{background:#F5F2EB;color:#0F1114}
+.hero .mark{position:absolute;right:max(16px,6vw);top:56px;width:clamp(120px,18vw,220px);opacity:.9;animation:float 7s ease-in-out infinite;pointer-events:none}
+@keyframes float{50%{transform:translateY(-10px) rotate(-3deg)}}
+@media (max-width:760px){.hero .mark{opacity:.18}}
+.brand span{font-size:12px;color:var(--muted);font-weight:500}
+.topnav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.topnav a{color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:500;padding:6px 10px;border-radius:var(--r-pill);transition:background var(--t-fast)}
+.topnav a:hover{background:var(--surface-2)}
+@media (max-width:860px){.topnav{display:none}}
+
+/* Botão de tema */
+.theme-toggle{position:relative;width:64px;height:32px;border-radius:var(--r-pill);border:1px solid var(--line-strong);
+  background:var(--surface-2);cursor:pointer;padding:0;flex:none;margin-left:auto}
+@media (min-width:861px){.theme-toggle{margin-left:8px}}
+.theme-toggle .knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);
+  display:grid;place-items:center;transition:transform var(--t) var(--ease),background var(--t)}
+.theme-toggle svg{width:14px;height:14px;stroke:var(--bg);fill:none;stroke-width:2}
+:root[data-theme="dark"] .theme-toggle .knob{transform:translateX(32px);background:var(--lima)}
+:root[data-theme="dark"] .theme-toggle svg{stroke:var(--preto)}
+.theme-toggle .ic-sun{display:block}.theme-toggle .ic-moon{display:none}
+:root[data-theme="dark"] .theme-toggle .ic-sun{display:none}
+:root[data-theme="dark"] .theme-toggle .ic-moon{display:block}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;overflow:hidden;padding-block:72px 56px;border-bottom:1px solid var(--line)}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse at 30% 20%,#000 30%,transparent 75%);pointer-events:none}
+.hero .orb{position:absolute;width:520px;height:520px;right:-140px;top:-180px;border-radius:50%;
+  background:radial-gradient(circle,var(--lima-20),transparent 65%);filter:blur(10px);animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translate(-60px,40px) scale(1.08)}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--ink-2);
+  padding:6px 12px;border:1px solid var(--line-strong);border-radius:var(--r-pill);background:var(--surface)}
+.dot-live{width:7px;height:7px;border-radius:50%;background:var(--lima);box-shadow:0 0 0 0 var(--lima);animation:ping 2s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.hero h1{font:400 clamp(28px,5vw,58px)/1.45 var(--font-display);margin-top:22px;letter-spacing:-.01em;position:relative}
+.hero h1 .hl{background:var(--lima);color:var(--preto);padding:.02em .16em;border-radius:.14em;line-height:1;display:inline-block;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero p.lead{max-width:62ch;margin-top:20px;font-size:18px;color:var(--ink-2);position:relative}
+.hero-meta{display:flex;flex-wrap:wrap;gap:28px;margin-top:36px;position:relative}
+.hero-meta div{display:flex;flex-direction:column;gap:2px}
+.hero-meta strong{font:400 22px/1.2 var(--font-display)}
+.hero-meta span{font-size:12px;color:var(--muted)}
+
+/* ---------- Seções ---------- */
+section.block{padding-block:64px;border-bottom:1px solid var(--line)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:28px}
+.sec-head h2{font:650 clamp(24px,3vw,34px)/1.15 var(--font);letter-spacing:-.02em}
+.sec-head p{color:var(--muted);max-width:60ch;margin-top:6px}
+.kicker{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--accent-text);margin-bottom:8px;display:block}
+
+/* ---------- Paleta ---------- */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.sw{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--surface)}
+.sw i{display:block;height:84px}
+.sw div{padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.sw b{font-size:13px;font-weight:600}
+.sw code{font-size:12px;color:var(--muted);font-family:var(--font)}
+.sub-h{font-size:14px;font-weight:600;margin:28px 0 12px;color:var(--ink-2)}
+.rule-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:20px}
+.rule{padding:14px 16px;border-radius:var(--r-md);background:var(--surface-2);font-size:14px;color:var(--ink-2)}
+.rule b{color:var(--ink)}
+
+/* ---------- Tipografia ---------- */
+.type-row{display:grid;grid-template-columns:180px 1fr;gap:16px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line)}
+.type-row:last-child{border-bottom:0}
+.type-row small{color:var(--muted);font-size:12px;line-height:1.4}
+.t-display{font:400 clamp(26px,4vw,44px)/1.2 var(--font-display)}
+.t-kpi{font:400 clamp(28px,3.6vw,40px)/1 var(--font-display)}
+.t-h2{font:650 30px/1.15 var(--font);letter-spacing:-.02em}
+.t-h3{font:600 18px/1.3 var(--font)}
+.t-body{font:400 15px/1.55 var(--font);color:var(--ink-2)}
+.t-cap{font:500 12px/1.4 var(--font);color:var(--muted)}
+@media (max-width:640px){.type-row{grid-template-columns:1fr;gap:6px}}
+
+/* ---------- Componentes base ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow);min-width:0}
+.btn{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--font);border-radius:var(--r-pill);padding:11px 22px;border:1px solid transparent;cursor:pointer;
+  transition:transform var(--t-fast) var(--ease),box-shadow var(--t) var(--ease),background var(--t-fast);position:relative;overflow:hidden}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent-fill);color:var(--on-accent)}
+.btn-primary:hover{box-shadow:0 0 0 4px var(--lima-20),var(--glow)}
+.btn-primary::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%)}
+.btn-primary:hover::after{transform:translateX(120%);transition:transform 700ms var(--ease)}
+.btn-dark{background:var(--ink);color:var(--bg)}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.comp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.comp-grid .card h3{font:600 14px/1.3 var(--font);color:var(--muted);margin-bottom:16px}
+
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:var(--r-pill);white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{color:var(--ok);background:var(--ok-bg)} .chip.warn{color:var(--warn);background:var(--warn-bg)} .chip.bad{color:var(--bad);background:var(--bad-bg)}
+.chip.neutral{color:var(--ink-2);background:var(--surface-2)}
+.chip.paid{color:var(--on-accent);background:var(--lima)} .chip.paid::before{background:var(--preto)}
+
+/* Tabs */
+.tabs{display:inline-flex;position:relative;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);padding:4px;gap:2px}
+.tabs button{position:relative;z-index:1;border:0;background:none;font:600 14px/1 var(--font);color:var(--muted);padding:10px 18px;border-radius:var(--r-pill);cursor:pointer;transition:color var(--t)}
+.tabs button[aria-selected="true"]{color:var(--bg)}
+.tabs .ind{position:absolute;top:4px;bottom:4px;left:4px;border-radius:var(--r-pill);background:var(--ink);transition:transform var(--t) var(--ease),width var(--t) var(--ease)}
+
+/* Tooltip "i" */
+.info{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--muted);font:700 11px/1 var(--font);cursor:help;padding:0;vertical-align:middle;flex:none;transition:all var(--t-fast)}
+.info:hover,.info:focus-visible,.info[aria-expanded="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tip{position:fixed;z-index:50;max-width:280px;background:var(--ink);color:var(--bg);font:400 13px/1.45 var(--font);padding:12px 14px;border-radius:12px;
+  box-shadow:0 12px 32px -8px rgba(0,0,0,.35);opacity:0;transform:translateY(4px) scale(.98);pointer-events:none;transition:opacity var(--t-fast),transform var(--t-fast) var(--ease)}
+.tip.show{opacity:1;transform:none}
+.tip b{display:block;margin-bottom:4px;color:var(--bg)}
+
+/* Barra de progresso */
+.prog{height:10px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden;position:relative}
+.prog i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--lima);width:var(--w);transform-origin:left;animation:grow 1s var(--ease) both}
+.prog i.blue{background:var(--c1)}
+@keyframes grow{from{transform:scaleX(0)}}
+
+/* Skeleton */
+.skel{height:14px;border-radius:8px;background:linear-gradient(90deg,var(--surface-2) 25%,var(--line) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* ---------- Dashboard ---------- */
+.dash{background:var(--bg-alt);border:1px solid var(--line);border-radius:28px;padding:20px;overflow:hidden}
+.dash-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.dash-top .filters{display:flex;flex-wrap:wrap;gap:8px}
+.pill-sel{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--font);padding:9px 14px;border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+.grid12{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-6{grid-column:span 6}.span-7{grid-column:span 7}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+@media (max-width:1000px){.span-3{grid-column:span 6}.span-4,.span-5,.span-7,.span-8{grid-column:span 12}.span-6{grid-column:span 12}}
+@media (max-width:560px){.span-3{grid-column:span 12}}
+
+.kpi{display:flex;flex-direction:column;gap:10px;transition:transform var(--t) var(--ease),border-color var(--t)}
+.kpi:hover{transform:translateY(-3px);border-color:var(--line-strong)}
+.kpi-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.kpi-v{font:400 clamp(24px,2.6vw,32px)/1.1 var(--font-display);letter-spacing:-.01em}
+.kpi-v small{font:500 14px var(--font);color:var(--muted);margin-left:4px;letter-spacing:0}
+.kpi-f{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.kpi.hero-kpi{background:var(--preto);color:#F5F2EB;border-color:var(--preto)}
+:root[data-theme="dark"] .kpi.hero-kpi{border-color:#2d3a10;box-shadow:var(--glow)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .kpi.hero-kpi{border-color:#2d3a10;box-shadow:var(--glow)}}
+.kpi.hero-kpi .kpi-h{color:#D6D2C8}
+.kpi.hero-kpi .kpi-f{color:#9A9FA7}
+.kpi.hero-kpi .info{background:transparent;color:#D6D2C8;border-color:#3A3F47}
+.kpi.hero-kpi .info:hover{background:var(--lima);color:var(--preto);border-color:var(--lima)}
+.meta-wrap{display:flex;align-items:center;gap:18px}
+.ring{width:96px;height:96px;flex:none}
+.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:#2A2F36}
+.ring .fg{stroke:var(--lima);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.2s var(--ease)}
+.ring text{fill:#F5F2EB;font:600 18px var(--font);text-anchor:middle;dominant-baseline:central}
+
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card-h h4{margin:0;font:600 15px/1.3 var(--font);display:flex;align-items:center;gap:8px}
+.card-h p{font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.line{height:2px;width:14px;border-radius:2px}
+.legend i.ldash{height:2px;width:16px;border:0;border-radius:0;background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 7px)}
+
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart text{fill:var(--muted);font:500 11px var(--font)}
+svg.chart .gridl{stroke:var(--line);stroke-width:1}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.4s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:bottom;animation:barup .8s var(--ease) both}
+@keyframes barup{from{transform:scaleY(0)}}
+.hbar{transform-box:fill-box;transform-origin:left;animation:grow .9s var(--ease) both}
+.fadein{animation:fade .6s var(--ease) both}
+@keyframes fade{from{opacity:0}}
+.chart-tip{position:fixed;z-index:40;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:var(--shadow);pointer-events:none;opacity:0;transition:opacity 120ms}
+.chart-tip.show{opacity:1}
+.chart-tip b{font-weight:650}
+
+.lots{display:flex;flex-direction:column;gap:14px}
+.lot{display:grid;grid-template-columns:110px 1fr 92px;gap:12px;align-items:center;font-size:13px}
+.lot b{font-weight:600}
+.lot .num{text-align:right;color:var(--ink-2)}
+@media (max-width:520px){.lot{grid-template-columns:1fr 70px}.lot .prog{grid-column:1/-1;order:3}}
+
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-weight:600;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl tbody tr{transition:background var(--t-fast)}
+.tbl tbody tr:hover{background:var(--surface-2)}
+.scroll-x{overflow-x:auto}
+
+.integ{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.integ .card{padding:16px;display:flex;flex-direction:column;gap:10px;border-radius:var(--r-md)}
+.integ .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.integ b{font-size:14px}
+.integ small{color:var(--muted);font-size:12px}
+.placeholder{border:1.5px dashed var(--line-strong);border-radius:var(--r-lg);padding:28px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:8px;align-items:center}
+.placeholder b{color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+
+[role="tabpanel"][hidden]{display:none}
+.panel-in{animation:panel .45s var(--ease)}
+@keyframes panel{from{opacity:0;transform:translateY(8px)}}
+
+/* Efeitos */
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.fx{min-height:150px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.fx code{font-size:12px;color:var(--muted);font-family:var(--font)}
+.fx b{font-size:14px}
+.tilt{transition:transform var(--t) var(--ease)}
+.spot{position:relative;overflow:hidden}
+.spot::before{content:"";position:absolute;inset:0;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),var(--lima-20),transparent 60%);opacity:0;transition:opacity var(--t)}
+.spot:hover::before{opacity:1}
+.spot>*{position:relative}
+
+/* Revelar ao rolar: estado de repouso visível sem JS */
+.js .reveal{opacity:0;transform:translateY(16px);filter:blur(6px);transition:opacity .6s var(--ease),transform .6s var(--ease),filter .6s var(--ease)}
+.js .reveal.in{opacity:1;transform:none;filter:none}
+
+
+/* ===== v1.1: números mais leves, "i" discreto, interações dos gráficos ===== */
+.t-kpi,.kpi-v,.hero-meta strong{font-family:var(--font)!important;font-weight:600!important;letter-spacing:-.035em!important}
+.t-kpi{font-size:clamp(32px,3.8vw,42px)!important}
+.kpi-v{font-size:clamp(28px,2.8vw,36px)!important}
+.hero-meta strong{font-size:26px!important}
+.info{width:13px;height:13px;border:1px solid currentColor;background:transparent;color:var(--muted);opacity:.35;font:600 8px/1 var(--font);
+  transition:opacity var(--t-fast),color var(--t-fast)}
+.card:hover .info,.kpi:hover .info{opacity:.6}
+.info:hover,.info:focus-visible,.info[aria-expanded="true"]{opacity:1;background:transparent;color:var(--ink);border-color:currentColor}
+.kpi.hero-kpi .info{background:transparent;color:#D6D2C8;border-color:currentColor}
+.kpi.hero-kpi .info:hover{background:transparent;color:var(--lima);border-color:currentColor}
+.legend[data-legend] span{cursor:pointer;padding:3px 8px;margin:-3px -4px;border-radius:var(--r-pill);transition:background var(--t-fast),opacity var(--t-fast)}
+.legend[data-legend] span:hover{background:var(--surface-2)}
+.legend[data-legend] span.off{opacity:.35}
+svg.chart .s{transition:opacity var(--t) var(--ease),transform var(--t) var(--ease),stroke-width var(--t) var(--ease),filter var(--t)}
+svg.chart.focus .s:not(.hl){opacity:.22}
+svg.chart .guide{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 4;opacity:0;transition:opacity var(--t-fast)}
+svg.chart .guide.on{opacity:.45}
+svg.chart .pt{transition:r var(--t-fast) var(--ease)}
+svg.chart .vlabel{fill:var(--ink)!important;font-weight:650!important;opacity:0;transition:opacity var(--t-fast),transform var(--t-fast);transform-box:fill-box}
+svg.chart .vlabel.on{opacity:1}
+.bar:hover,.bar.hl{filter:brightness(1.12)}
+.lot{padding:6px 8px;margin:-6px -8px;border-radius:12px;cursor:default;transition:background var(--t-fast)}
+.lot:hover{background:var(--surface-2)}
+.lot .prog i{overflow:hidden}
+.lot .prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.65) 50%,transparent 80%);transform:translateX(-120%)}
+.lot:hover .prog i::after{transform:translateX(120%);transition:transform 900ms var(--ease)}
+.lot:hover .prog i{box-shadow:0 0 0 3px var(--lima-20)}
+.lot:hover .prog{transform:scaleY(1.25);transition:transform var(--t-fast) var(--ease)}
+.lot .prog{transition:transform var(--t-fast) var(--ease)}
+.chart-tip{min-width:150px}
+.chart-tip .tt-row{display:flex;justify-content:space-between;gap:14px;margin-top:3px;color:var(--ink-2)}
+.chart-tip .tt-row b{color:var(--ink)}
+.chart-tip .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.counting{color:inherit}
+
+/* Seletor de evento */
+.evsel{position:relative}
+.evbtn{cursor:pointer;transition:border-color var(--t-fast),box-shadow var(--t)}
+.evbtn:hover{border-color:var(--ink)}
+.evbtn[aria-expanded="true"]{box-shadow:0 0 0 4px var(--lima-20);border-color:var(--ink)}
+.evbtn svg{transition:transform var(--t) var(--ease)}
+.evbtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.evdot{width:8px;height:8px;border-radius:50%;background:var(--lima);box-shadow:0 0 0 3px var(--lima-20)}
+.evmenu{position:absolute;z-index:30;top:calc(100% + 8px);left:0;width:min(340px,86vw);background:var(--surface);border:1px solid var(--line-strong);border-radius:18px;padding:6px;box-shadow:0 20px 48px -16px rgba(0,0,0,.35);transform-origin:top left;animation:menuin .22s var(--ease)}
+@keyframes menuin{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+.evhead{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);padding:8px 10px 6px}
+.evmenu button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;color:var(--ink);text-align:left;padding:10px;border-radius:12px;cursor:pointer;font:inherit;transition:background var(--t-fast)}
+.evmenu button:hover,.evmenu button[aria-selected="true"]{background:var(--surface-2)}
+.evmenu b{display:block;font-size:13px;font-weight:600}
+.evmenu small{font-size:12px;color:var(--muted)}
+
+footer{padding-block:36px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+  .js .reveal{opacity:1;transform:none;filter:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#topo"><svg class="brand-logo" viewBox="0 0 438.8 79.7" role="img" aria-label="CUPOLA"><g fill="#B0F90A"><rect x="31.9" y="63.8" width="15.9" height="15.9" rx="1.9"/><rect y="31.9" width="15.9" height="15.9" rx="1.9"/><rect x="47.8" y="15.9" width="15.9" height="15.9" rx="1.9"/><path d="M45.9,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z"/><path d="M77.8,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9h0Z"/><path d="M45.9,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2h0c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9Z"/></g><g fill="currentColor"><path d="M98.5,39.9c0-4.5.6-8.4,1.9-11.5,1.2-3.1,3-5.7,5.4-7.6s5.2-3.3,8.6-4.1c3.4-.8,7.2-1.3,11.5-1.3,7.9,0,14.1,1.3,18.7,3.9,4.6,2.6,7.2,7,7.9,13.4h-12.9c-.5-3-1.9-5-4.2-5.9-2.3-1-5.4-1.4-9.4-1.4s-4,.2-5.8.5c-1.8.3-3.3.9-4.6,1.8-1.3.9-2.3,2.1-3,3.6-.7,1.5-1.1,3.5-1.100,5.9v5.5c0,4.7,1.3,7.9,3.9,9.5,2.6,1.6,6.1,2.4,10.4,2.4s6.9-.5,9.2-1.4c2.3-.9,3.8-2.8,4.5-5.5h12.9c-.7,6.1-3.4,10.4-8,13-4.6,2.6-10.8,3.8-18.6,3.8s-8.1-.4-11.5-1.2c-3.4-.8-6.3-2.2-8.6-4-2.3-1.9-4.1-4.4-5.4-7.5s-1.9-7-1.9-11.6h0Z"/><path d="M158.7,43.6v-27.3h12.8v26.8c0,4.5,1.1,7.6,3.2,9.1,2.2,1.5,5.4,2.2,9.7,2.2s7.5-.8,9.7-2.2c2.1-1.5,3.2-4.5,3.2-9.1v-26.8h11.6v27.3c0,7.3-2.1,12.6-6.2,15.8-4.1,3.2-10.2,4.9-18.3,4.9s-14.7-1.6-19.1-4.9c-4.4-3.2-6.6-8.5-6.6-15.8h0Z"/><path d="M218.1,16.3h32.1c5.8,0,10.1,1.4,12.9,4.3,2.8,2.9,4.2,6.8,4.2,11.9s-1.4,9.2-4.2,12.1c-2.8,2.9-7.1,4.3-12.9,4.3h-19.3v14.5h-12.8V16.3h0ZM254.3,33.5v-1.9c0-1.5-.5-2.8-1.4-3.8s-2.4-1.5-4.5-1.5h-17.4v12.6h17.4c2.1,0,3.6-.5,4.5-1.5s1.4-2.3,1.4-3.9h0Z"/><path d="M271.9,39.5c0-4.5.6-8.4,1.9-11.5s3.2-5.6,5.7-7.5c2.5-1.9,5.5-3.2,9.2-4,3.6-.8,7.9-1.2,12.6-1.2s8.9.4,12.5,1.2c3.6.8,6.7,2.1,9.2,4,2.5,1.9,4.4,4.4,5.7,7.5,1.3,3.1,1.9,6.9,1.9,11.5s-.6,8.6-1.9,11.8c-1.3,3.2-3.2,5.7-5.7,7.7-2.5,1.9-5.5,3.3-9.2,4.1-3.7.8-7.8,1.2-12.5,1.2s-8.9-.4-12.6-1.2c-3.7-.8-6.7-2.2-9.2-4.1-2.5-1.9-4.4-4.5-5.7-7.7-1.3-3.2-1.9-7.1-1.9-11.8ZM317.6,42.2v-5c0-4.5-1.4-7.6-4.1-9.3-2.8-1.8-6.8-2.7-12.2-2.7s-9.5.9-12.3,2.7c-2.8,1.8-4.1,4.9-4.1,9.3v5c0,4.7,1.4,7.9,4.1,9.6,2.8,1.7,6.900,2.6,12.3,2.6s9.5-.8,12.2-2.6c2.8-1.7,4.1-4.9,4.1-9.6Z"/><path d="M338.2,16.3h12.8v36.6h28.6v10.4h-41.4V16.3Z"/><path d="M400.9,16.3h17.6l20.2,47h-13.4l-4.4-10.4h-24l-4.4,10.4h-12l20.3-47h0ZM400.9,43.7h16.1l-8-18.9-8,18.9h0Z"/></g></svg><span>Eventos · Design System</span></a>
+    <nav class="topnav" aria-label="Seções">
+      <a href="#marca">Marca</a><a href="#cores">Cores</a><a href="#tipografia">Tipografia</a><a href="#componentes">Componentes</a>
+      <a href="#dashboard">Dashboard</a><a href="#graficos">Gráficos</a><a href="#movimento">Movimento</a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Alternar tema claro e escuro">
+      <span class="knob">
+        <svg class="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </span>
+    </button>
+  </div>
+</header>
+
+<main id="topo">
+<section class="hero">
+  <div class="orb" aria-hidden="true"></div>
+  <svg class="mark" viewBox="0 0 79.7 79.7" aria-hidden="true"><g fill="#B0F90A"><rect x="31.9" y="63.8" width="15.9" height="15.9" rx="1.9"/><rect y="31.9" width="15.9" height="15.9" rx="1.9"/><rect x="47.8" y="15.9" width="15.9" height="15.9" rx="1.9"/><path d="M45.9,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z"/><path d="M77.8,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9h0Z"/><path d="M45.9,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2h0c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9Z"/></g></svg>
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot-live"></span>Design system · Painel de eventos CUPOLA</span>
+    <h1>Venda de ingressos com <span class="hl">ritmo</span> e direção.</h1>
+    <p class="lead">Sistema visual do painel comercial e de marketing dos eventos da CUPOLA, começando pelo Summit 2027. Cada pessoa tem um acesso e vê só os eventos liberados para ela. Telas, indicadores e integrações são os mesmos para todos os eventos, só os dados mudam. A identidade da CUPOLA é a base: lima como assinatura, preto e areia como superfícies, Boldonse no título e Funnel Display nos números e na leitura. O movimento é rápido e sempre explica um dado.</p>
+    <div class="hero-meta">
+      <div><strong class="num">2.000</strong><span>ingressos pagantes na meta</span></div>
+      <div><strong>19 a 21/05</strong><span>CUPOLA Summit 2027</span></div>
+      <div><strong>2 abas</strong><span>Comercial e Marketing</span></div>
+      <div><strong>2 temas</strong><span>Claro e escuro, segue o navegador</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MARCA ================= -->
+<section class="block" id="marca">
+  <div class="wrap">
+    <div class="sec-head reveal"><div><span class="kicker">Fundação</span><h2>Marca</h2>
+      <p>Logo horizontal oficial da CUPOLA. O símbolo é lima e o nome acompanha o fundo: preto em fundo claro, branco em fundo escuro. O símbolo preto só aparece sobre lima ou areia. No app o nome usa a cor do texto do tema, então troca sozinho.</p></div></div>
+    <div class="logos reveal">
+      <div class="logo-tile lt-light"><div class="art"><svg class="x" viewBox="0 0 438.8 79.7" role="img" aria-label="CUPOLA"><g fill="#B0F90A"><rect x="31.9" y="63.8" width="15.9" height="15.9" rx="1.9"/><rect y="31.9" width="15.9" height="15.9" rx="1.9"/><rect x="47.8" y="15.9" width="15.9" height="15.9" rx="1.9"/><path d="M45.9,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z"/><path d="M77.8,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9h0Z"/><path d="M45.9,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2h0c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9Z"/></g><g fill="#0F1114"><path d="M98.5,39.9c0-4.5.6-8.4,1.9-11.5,1.2-3.1,3-5.7,5.4-7.6s5.2-3.3,8.6-4.1c3.4-.8,7.2-1.3,11.5-1.3,7.9,0,14.1,1.3,18.7,3.9,4.6,2.6,7.2,7,7.9,13.4h-12.9c-.5-3-1.9-5-4.2-5.9-2.3-1-5.4-1.4-9.4-1.4s-4,.2-5.8.5c-1.8.3-3.3.9-4.6,1.8-1.3.9-2.3,2.1-3,3.6-.7,1.5-1.1,3.5-1.100,5.9v5.5c0,4.7,1.3,7.9,3.9,9.5,2.6,1.6,6.1,2.4,10.4,2.4s6.9-.5,9.2-1.4c2.3-.9,3.8-2.8,4.5-5.5h12.9c-.7,6.1-3.4,10.4-8,13-4.6,2.6-10.8,3.8-18.6,3.8s-8.1-.4-11.5-1.2c-3.4-.8-6.3-2.2-8.6-4-2.3-1.9-4.1-4.4-5.4-7.5s-1.9-7-1.9-11.6h0Z"/><path d="M158.7,43.6v-27.3h12.8v26.8c0,4.5,1.1,7.6,3.2,9.1,2.2,1.5,5.4,2.2,9.7,2.2s7.5-.8,9.7-2.2c2.1-1.5,3.2-4.5,3.2-9.1v-26.8h11.6v27.3c0,7.3-2.1,12.6-6.2,15.8-4.1,3.2-10.2,4.9-18.3,4.9s-14.7-1.6-19.1-4.9c-4.4-3.2-6.6-8.5-6.6-15.8h0Z"/><path d="M218.1,16.3h32.1c5.8,0,10.1,1.4,12.9,4.3,2.8,2.9,4.2,6.8,4.2,11.9s-1.4,9.2-4.2,12.1c-2.8,2.9-7.1,4.3-12.9,4.3h-19.3v14.5h-12.8V16.3h0ZM254.3,33.5v-1.9c0-1.5-.5-2.8-1.4-3.8s-2.4-1.5-4.5-1.5h-17.4v12.6h17.4c2.1,0,3.6-.5,4.5-1.5s1.4-2.3,1.4-3.9h0Z"/><path d="M271.9,39.5c0-4.5.6-8.4,1.9-11.5s3.2-5.6,5.7-7.5c2.5-1.9,5.5-3.2,9.2-4,3.6-.8,7.9-1.2,12.6-1.2s8.9.4,12.5,1.2c3.6.8,6.7,2.1,9.2,4,2.5,1.9,4.4,4.4,5.7,7.5,1.3,3.1,1.9,6.9,1.9,11.5s-.6,8.6-1.9,11.8c-1.3,3.2-3.2,5.7-5.7,7.7-2.5,1.9-5.5,3.3-9.2,4.1-3.7.8-7.8,1.2-12.5,1.2s-8.9-.4-12.6-1.2c-3.7-.8-6.7-2.2-9.2-4.1-2.5-1.9-4.4-4.5-5.7-7.7-1.3-3.2-1.9-7.1-1.9-11.8ZM317.6,42.2v-5c0-4.5-1.4-7.6-4.1-9.3-2.8-1.8-6.8-2.7-12.2-2.7s-9.5.9-12.3,2.7c-2.8,1.8-4.1,4.9-4.1,9.3v5c0,4.7,1.4,7.9,4.1,9.6,2.8,1.7,6.900,2.6,12.3,2.6s9.5-.8,12.2-2.6c2.8-1.7,4.1-4.9,4.1-9.6Z"/><path d="M338.2,16.3h12.8v36.6h28.6v10.4h-41.4V16.3Z"/><path d="M400.9,16.3h17.6l20.2,47h-13.4l-4.4-10.4h-24l-4.4,10.4h-12l20.3-47h0ZM400.9,43.7h16.1l-8-18.9-8,18.9h0Z"/></g></svg></div><small>Fundo claro · logo-cupola-hor-preto.svg</small></div>
+      <div class="logo-tile lt-dark"><div class="art"><svg class="x" viewBox="0 0 438.8 79.7" role="img" aria-label="CUPOLA"><g fill="#B0F90A"><rect x="31.9" y="63.8" width="15.9" height="15.9" rx="1.9"/><rect y="31.9" width="15.9" height="15.9" rx="1.9"/><rect x="47.8" y="15.9" width="15.9" height="15.9" rx="1.9"/><path d="M45.9,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z"/><path d="M77.8,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9h0Z"/><path d="M45.9,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2h0c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9Z"/></g><g fill="#FFFFFF"><path d="M98.5,39.9c0-4.5.6-8.4,1.9-11.5,1.2-3.1,3-5.7,5.4-7.6s5.2-3.3,8.6-4.1c3.4-.8,7.2-1.3,11.5-1.3,7.9,0,14.1,1.3,18.7,3.9,4.6,2.6,7.2,7,7.9,13.4h-12.9c-.5-3-1.9-5-4.2-5.9-2.3-1-5.4-1.4-9.4-1.4s-4,.2-5.8.5c-1.8.3-3.3.9-4.6,1.8-1.3.9-2.3,2.1-3,3.6-.7,1.5-1.1,3.5-1.100,5.9v5.5c0,4.7,1.3,7.9,3.9,9.5,2.6,1.6,6.1,2.4,10.4,2.4s6.9-.5,9.2-1.4c2.3-.9,3.8-2.8,4.5-5.5h12.9c-.7,6.1-3.4,10.4-8,13-4.6,2.6-10.8,3.8-18.6,3.8s-8.1-.4-11.5-1.2c-3.4-.8-6.3-2.2-8.6-4-2.3-1.9-4.1-4.4-5.4-7.5s-1.9-7-1.9-11.6h0Z"/><path d="M158.7,43.6v-27.3h12.8v26.8c0,4.5,1.1,7.6,3.2,9.1,2.2,1.5,5.4,2.2,9.7,2.2s7.5-.8,9.7-2.2c2.1-1.5,3.2-4.5,3.2-9.1v-26.8h11.6v27.3c0,7.3-2.1,12.6-6.2,15.8-4.1,3.2-10.2,4.9-18.3,4.9s-14.7-1.6-19.1-4.9c-4.4-3.2-6.6-8.5-6.6-15.8h0Z"/><path d="M218.1,16.3h32.1c5.8,0,10.1,1.4,12.9,4.3,2.8,2.9,4.2,6.8,4.2,11.9s-1.4,9.2-4.2,12.1c-2.8,2.9-7.1,4.3-12.9,4.3h-19.3v14.5h-12.8V16.3h0ZM254.3,33.5v-1.9c0-1.5-.5-2.8-1.4-3.8s-2.4-1.5-4.5-1.5h-17.4v12.6h17.4c2.1,0,3.6-.5,4.5-1.5s1.4-2.3,1.4-3.9h0Z"/><path d="M271.9,39.5c0-4.5.6-8.4,1.9-11.5s3.2-5.6,5.7-7.5c2.5-1.9,5.5-3.2,9.2-4,3.6-.8,7.9-1.2,12.6-1.2s8.9.4,12.5,1.2c3.6.8,6.7,2.1,9.2,4,2.5,1.9,4.4,4.4,5.7,7.5,1.3,3.1,1.9,6.9,1.9,11.5s-.6,8.6-1.9,11.8c-1.3,3.2-3.2,5.7-5.7,7.7-2.5,1.9-5.5,3.3-9.2,4.1-3.7.8-7.8,1.2-12.5,1.2s-8.9-.4-12.6-1.2c-3.7-.8-6.7-2.2-9.2-4.1-2.5-1.9-4.4-4.5-5.7-7.7-1.3-3.2-1.9-7.1-1.9-11.8ZM317.6,42.2v-5c0-4.5-1.4-7.6-4.1-9.3-2.8-1.8-6.8-2.7-12.2-2.7s-9.5.9-12.3,2.7c-2.8,1.8-4.1,4.9-4.1,9.3v5c0,4.7,1.4,7.9,4.1,9.6,2.8,1.7,6.900,2.6,12.3,2.6s9.5-.8,12.2-2.6c2.8-1.7,4.1-4.9,4.1-9.6Z"/><path d="M338.2,16.3h12.8v36.6h28.6v10.4h-41.4V16.3Z"/><path d="M400.9,16.3h17.6l20.2,47h-13.4l-4.4-10.4h-24l-4.4,10.4h-12l20.3-47h0ZM400.9,43.7h16.1l-8-18.9-8,18.9h0Z"/></g></svg></div><small>Fundo escuro · logo-cupola-hor-branco.svg</small></div>
+      <div class="logo-tile lt-sand"><div class="art"><svg class="x" style="width:72px" viewBox="0 0 79.7 79.7" aria-hidden="true"><g fill="#0F1114"><rect x="31.9" y="63.8" width="15.9" height="15.9" rx="1.9"/><rect y="31.9" width="15.9" height="15.9" rx="1.9"/><rect x="47.8" y="15.9" width="15.9" height="15.9" rx="1.9"/><path d="M45.9,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z"/><path d="M77.8,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9h0Z"/><path d="M45.9,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2h0c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9Z"/></g></svg></div><small>Símbolo preto · sobre lima ou areia</small></div>
+      <div class="logo-tile lt-dark"><div class="art"><svg class="x" style="width:72px" viewBox="0 0 79.7 79.7" aria-hidden="true"><g fill="#B0F90A"><rect x="31.9" y="63.8" width="15.9" height="15.9" rx="1.9"/><rect y="31.9" width="15.9" height="15.9" rx="1.9"/><rect x="47.8" y="15.9" width="15.9" height="15.9" rx="1.9"/><path d="M45.9,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z"/><path d="M77.8,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9h0Z"/><path d="M45.9,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2h0c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9Z"/></g></svg></div><small>Símbolo lima · favicon e ícone do app</small></div>
+    </div>
+    <div class="rule-list reveal">
+      <div class="rule"><b>Na barra superior</b> o logo horizontal tem 22 px de altura, seguido do nome do painel separado por um fio.</div>
+      <div class="rule"><b>Área de respiro</b> mínima igual à altura de um quadrado do símbolo em volta do logo.</div>
+      <div class="rule"><b>Não fazer:</b> esticar, mudar a cor do símbolo, aplicar sombra ou colocar lima sobre lima.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CORES ================= -->
+<section class="block" id="cores">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><span class="kicker">Fundação</span><h2>Cores</h2>
+      <p>Paleta herdada do site da CUPOLA. Lima é a cor de ação e de meta atingida. Nunca vira cor de texto no tema claro, onde usamos o verde escuro de leitura.</p></div>
+    </div>
+    <h3 class="sub-h">Marca CUPOLA</h3>
+    <div class="swatches reveal">
+      <div class="sw"><i style="background:#B0F90A"></i><div><b>Lima</b><code>#B0F90A · ação, meta</code></div></div>
+      <div class="sw"><i style="background:#0F1114"></i><div><b>Preto</b><code>#0F1114 · texto, fundo escuro</code></div></div>
+      <div class="sw"><i style="background:#F5F2EB"></i><div><b>Areia</b><code>#F5F2EB · superfícies</code></div></div>
+      <div class="sw"><i style="background:#FAF7F1"></i><div><b>Areia clara</b><code>#FAF7F1 · fundo claro</code></div></div>
+      <div class="sw"><i style="background:#3D36FF"></i><div><b>Azul</b><code>#3D36FF · dado secundário</code></div></div>
+      <div class="sw"><i style="background:#3A3F47"></i><div><b>Grafite</b><code>#3A3F47 · texto de apoio</code></div></div>
+    </div>
+    <h3 class="sub-h">Tokens do tema ativo</h3>
+    <div class="swatches reveal">
+      <div class="sw"><i style="background:var(--bg)"></i><div><b>--bg</b><code>fundo da página</code></div></div>
+      <div class="sw"><i style="background:var(--surface)"></i><div><b>--surface</b><code>cards</code></div></div>
+      <div class="sw"><i style="background:var(--surface-2)"></i><div><b>--surface-2</b><code>trilhos, hover</code></div></div>
+      <div class="sw"><i style="background:var(--accent-text)"></i><div><b>--accent-text</b><code>lima legível</code></div></div>
+      <div class="sw"><i style="background:var(--ok)"></i><div><b>--ok</b><code>no ritmo, acima da meta</code></div></div>
+      <div class="sw"><i style="background:var(--warn)"></i><div><b>--warn</b><code>atenção</code></div></div>
+      <div class="sw"><i style="background:var(--bad)"></i><div><b>--bad</b><code>abaixo, erro</code></div></div>
+    </div>
+    <h3 class="sub-h">Séries de gráfico (ordem fixa)</h3>
+    <div class="swatches reveal">
+      <div class="sw"><i style="background:var(--c1)"></i><div><b>Série 1 · Azul</b><code>pagos via Sympla</code></div></div>
+      <div class="sw"><i style="background:var(--c2)"></i><div><b>Série 2 · Lima</b><code>faturados internamente</code></div></div>
+      <div class="sw"><i style="background:var(--c3)"></i><div><b>Série 3 · Grafite</b><code>terceira categoria</code></div></div>
+      <div class="sw"><i style="background:var(--c4)"></i><div><b>Série 4 · Lavanda</b><code>quarta categoria</code></div></div>
+      <div class="sw"><i style="background:var(--c5)"></i><div><b>Série 5 · Areia</b><code>bonificados, outros</code></div></div>
+    </div>
+    <div class="rule-list reveal">
+      <div class="rule"><b>Semântica separada da marca.</b> Verde, âmbar e vermelho só indicam situação (ritmo, meta, erro). A cor de marca nunca indica "bom" sozinha.</div>
+      <div class="rule"><b>Bonificados sempre neutros.</b> Cortesias, expositores e patrocinadores usam areia ou grafite e nunca somam na meta de pagantes.</div>
+      <div class="rule"><b>Lima com texto preto.</b> Em botões e chips a lima sempre leva texto #0F1114, nos dois temas.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TIPOGRAFIA ================= -->
+<section class="block" id="tipografia">
+  <div class="wrap">
+    <div class="sec-head reveal"><div><span class="kicker">Fundação</span><h2>Tipografia</h2>
+      <p>Boldonse é a voz da CUPOLA e aparece só no título da página. Números e todo o resto usam Funnel Display, com peso 600 nos valores para ficarem firmes sem pesar. A palavra CUPOLA é sempre escrita em maiúsculas.</p></div></div>
+    <div class="card reveal">
+      <div class="type-row"><small>Display · Boldonse<br/>só no título da página</small><div class="t-display">CUPOLA Summit</div></div>
+      <div class="type-row"><small>Número KPI · Funnel Display 600<br/>32 a 40px, tabular</small><div class="t-kpi num">686</div></div>
+      <div class="type-row"><small>Título de seção · Funnel 650<br/>30px / 1.15</small><div class="t-h2">Vendas por lote</div></div>
+      <div class="type-row"><small>Título de card · Funnel 600<br/>15 a 18px</small><div class="t-h3">Ritmo de vendas por dia útil</div></div>
+      <div class="type-row"><small>Texto · Funnel 400<br/>15px / 1.55</small><div class="t-body">Ingressos faturados pelo comercial entram na meta junto com os pagos na Sympla. Cortesias ficam em linha própria.</div></div>
+      <div class="type-row"><small>Legenda · Funnel 500<br/>12px</small><div class="t-cap">Atualizado há 12 min · fonte Sympla</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMPONENTES ================= -->
+<section class="block" id="componentes">
+  <div class="wrap">
+    <div class="sec-head reveal"><div><span class="kicker">Biblioteca</span><h2>Componentes</h2>
+      <p>Peças que se repetem no painel. Cada indicador tem um botão "i" com a definição do número em linguagem de negócio.</p></div></div>
+    <div class="comp-grid">
+      <div class="card reveal"><h3>Botões</h3>
+        <div class="row">
+          <button class="btn btn-primary" type="button">Definir meta</button>
+          <button class="btn btn-dark" type="button">Exportar</button>
+          <button class="btn btn-ghost" type="button"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Sincronizar</button>
+        </div>
+      </div>
+      <div class="card reveal"><h3>Chips de status</h3>
+        <div class="row">
+          <span class="chip paid">Pago</span><span class="chip neutral">Bonificado</span>
+          <span class="chip ok">No ritmo</span><span class="chip warn">Atenção</span><span class="chip bad">Erro na integração</span>
+        </div>
+      </div>
+      <div class="card reveal"><h3>Abas</h3>
+        <div class="tabs" role="tablist" data-tabs="demo">
+          <span class="ind" aria-hidden="true"></span>
+          <button role="tab" aria-selected="true" type="button">Comercial</button>
+          <button role="tab" aria-selected="false" type="button">Marketing</button>
+        </div>
+      </div>
+      <div class="card reveal"><h3>Tooltip de definição</h3>
+        <div class="row" style="gap:8px;font-weight:600">Ritmo necessário
+          <button class="info" type="button" data-tip="Ritmo necessário|Quantos ingressos pagantes precisam ser vendidos por dia útil, de hoje até a abertura do evento, para chegar à meta. Sábados e domingos ficam de fora porque a conversão cai no fim de semana.">i</button>
+        </div>
+        <p class="t-cap" style="margin-top:10px">Abre com mouse, foco do teclado ou toque.</p>
+      </div>
+      <div class="card reveal"><h3>Progresso</h3>
+        <div class="lots">
+          <div class="lot" data-lot="Lote 1|400|400|Esgotado em 18/09"><b>Lote 1</b><div class="prog"><i style="--w:100%"></i></div><span class="num">400 / 400</span></div>
+          <div class="lot" data-lot="Lote 2|286|500|Vira em 30/11 ou ao esgotar"><b>Lote 2</b><div class="prog"><i style="--w:57%"></i></div><span class="num">286 / 500</span></div>
+        </div>
+      </div>
+      <div class="card reveal"><h3>Seletor de evento</h3>
+        <p class="t-body" style="font-size:14px">Fica no topo do painel e lista só os eventos liberados para a pessoa. Com um único evento liberado vira um rótulo fixo, sem menu. Trocar de evento mantém a aba aberta e recarrega os dados com a mesma animação.</p>
+      </div>
+      <div class="card reveal"><h3>Carregando</h3>
+        <div style="display:flex;flex-direction:column;gap:10px"><div class="skel" style="width:40%"></div><div class="skel" style="height:28px;width:70%"></div><div class="skel" style="width:90%"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DASHBOARD ================= -->
+<section class="block" id="dashboard">
+  <div class="wrap">
+    <div class="sec-head reveal"><div><span class="kicker">Aplicado · nova organização</span><h2>Dashboard em ação</h2>
+      <p>Estrutura combinada na reunião de 27/10: abas Comercial e Marketing, pagos separados dos bonificados, meta de 2.000 pagantes e ritmo por dia útil. Sem projeções e sem comparação com o ano anterior nesta fase.</p></div>
+      <div class="tabs" role="tablist" aria-label="Áreas do painel" data-tabs="main">
+        <span class="ind" aria-hidden="true"></span>
+        <button role="tab" id="tab-com" aria-controls="p-com" aria-selected="true" type="button">Comercial</button>
+        <button role="tab" id="tab-mkt" aria-controls="p-mkt" aria-selected="false" type="button" tabindex="-1">Marketing</button>
+      </div>
+    </div>
+
+    <div class="dash reveal">
+      <div class="dash-top">
+        <div class="filters">
+          <span class="pill-sel">Período: 01/09/2026 a 27/10/2026</span>
+          <div class="evsel" id="evsel">
+            <button class="pill-sel evbtn" type="button" aria-haspopup="listbox" aria-expanded="false" id="evbtn"><span class="evdot"></span><span id="evname">CUPOLA Summit 2027</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="evmenu" role="listbox" aria-label="Eventos liberados para você" hidden>
+              <div class="evhead">Eventos liberados para você</div>
+              <button role="option" aria-selected="true" type="button" data-ev="CUPOLA Summit 2027"><span><b>CUPOLA Summit 2027</b><small>19 a 21/05/2027</small></span><span class="chip ok">Em vendas</span></button>
+              <button role="option" aria-selected="false" type="button" data-ev="CUPOLA Aluguel Day 2027"><span><b>CUPOLA Aluguel Day 2027</b><small>Data a definir</small></span><span class="chip neutral">Pré-venda</span></button>
+              <button role="option" aria-selected="false" type="button" data-ev="CUPOLA Summit 2026"><span><b>CUPOLA Summit 2026</b><small>Encerrado</small></span><span class="chip neutral">Histórico</span></button>
+            </div>
+          </div>
+        </div>
+        <span class="t-cap" id="evstatus">Dados de exemplo · atualizado há 12 min</span>
+      </div>
+
+      <!-- ===== Aba Comercial ===== -->
+      <div role="tabpanel" id="p-com" aria-labelledby="tab-com" class="panel-in">
+        <div class="grid12">
+          <div class="card kpi hero-kpi span-6">
+            <div class="kpi-h">Meta de ingressos pagantes <button class="info" type="button" data-tip="Meta de pagantes|Soma dos ingressos pagos na Sympla com os faturados internamente pelo comercial. Cortesias, expositores e patrocinadores não entram. Meta definida: 2.000 ingressos.">i</button></div>
+            <div class="meta-wrap">
+              <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" id="ringFg" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/><text x="50" y="50" class="num" id="ringTxt">0%</text></svg>
+              <div>
+                <div class="kpi-v num"><span data-count="686">686</span><small>de 2.000</small></div>
+                <div class="kpi-f" style="justify-content:flex-start;margin-top:8px">Faltam <b class="num" style="color:#B0F90A;margin-inline:4px">1.314</b> ingressos pagantes</div>
+              </div>
+            </div>
+          </div>
+          <div class="card kpi span-3">
+            <div class="kpi-h">Ritmo necessário <button class="info" type="button" data-tip="Ritmo necessário|Ingressos pagantes que faltam divididos pelos dias úteis até 19/05/2027. Hoje: 1.314 ÷ 146 dias úteis.">i</button></div>
+            <div class="kpi-v num"><span data-count="9">9</span><small>por dia útil</small></div>
+            <div class="kpi-f"><span>146 dias úteis até o evento</span></div>
+          </div>
+          <div class="card kpi span-3">
+            <div class="kpi-h">Ritmo atual <button class="info" type="button" data-tip="Ritmo atual|Média de ingressos pagantes vendidos por dia útil nos últimos 10 dias úteis. Comparado com o ritmo necessário para indicar se a venda está no ritmo.">i</button></div>
+            <div class="kpi-v num"><span data-count="7">7</span><small>por dia útil</small></div>
+            <div class="kpi-f"><span class="chip warn">2 abaixo do necessário</span></div>
+          </div>
+
+          <div class="card kpi span-3">
+            <div class="kpi-h">Pagos na Sympla <button class="info" type="button" data-tip="Pagos na Sympla|Pedidos aprovados na Sympla com valor do ingresso igual ou acima do valor mínimo configurado (hoje R$ 1). Pedidos pendentes ou cancelados não contam.">i</button></div>
+            <div class="kpi-v num"><span data-count="612">612</span></div>
+            <div class="kpi-f"><span>89% dos pagantes</span></div>
+          </div>
+          <div class="card kpi span-3">
+            <div class="kpi-h">Faturados internamente <button class="info" type="button" data-tip="Faturados internamente|Ingressos vendidos pelo comercial fora da Sympla (CRM ou planilha), resgatados com cupom de prefixo próprio para não duplicar com as cortesias.">i</button></div>
+            <div class="kpi-v num"><span data-count="74">74</span></div>
+            <div class="kpi-f"><span>11% dos pagantes</span></div>
+          </div>
+          <div class="card kpi span-3">
+            <div class="kpi-h">Bonificados <button class="info" type="button" data-tip="Bonificados|Cortesias para expositores, patrocinadores, convidados e equipe. Ficam visíveis para controle de lotação, mas não somam na meta nem na receita.">i</button></div>
+            <div class="kpi-v num"><span data-count="128">128</span></div>
+            <div class="kpi-f"><span class="chip neutral">Fora da meta</span></div>
+          </div>
+          <div class="card kpi span-3">
+            <div class="kpi-h">Receita acumulada <button class="info" type="button" data-tip="Receita acumulada|Valor líquido dos ingressos pagantes (Sympla e faturados internamente) desde a abertura das vendas, já descontados cupons.">i</button></div>
+            <div class="kpi-v num">R$ <span data-count="1214" data-suffix=" mil">1.214 mil</span></div>
+            <div class="kpi-f"><span>Ticket médio R$ 1.770</span></div>
+          </div>
+
+          <div class="card span-8" id="graficos">
+            <div class="card-h"><div><h4>Pagantes acumulados x meta <button class="info" type="button" data-tip="Pagantes acumulados|Linha cheia: total de pagantes semana a semana. Linha tracejada: trajetória linear até 2.000 no dia do evento, distribuída por dias úteis.">i</button></h4><p>Semanas desde a abertura das vendas</p></div>
+              <div class="legend" data-legend="lineChart"><span data-s="pag"><i class="line" style="background:var(--c1)"></i>Pagantes</span><span data-s="meta"><i class="ldash"></i>Trajetória da meta</span></div></div>
+            <svg class="chart" id="lineChart" viewBox="0 0 640 240" role="img" aria-label="Pagantes acumulados por semana comparados à trajetória da meta"></svg>
+          </div>
+          <div class="card span-4">
+            <div class="card-h"><div><h4>Composição <button class="info" type="button" data-tip="Composição|Divide todos os ingressos emitidos entre pagos na Sympla, faturados internamente e bonificados. Só os dois primeiros contam na meta.">i</button></h4><p>Ingressos emitidos: 814</p></div></div>
+            <svg class="chart" id="donut" viewBox="0 0 220 220" role="img" aria-label="Composição dos ingressos emitidos"></svg>
+            <div class="legend" data-legend="donut" style="margin-top:12px;justify-content:center"><span data-s="0"><i style="background:var(--c1)"></i>Sympla 612</span><span data-s="1"><i style="background:var(--c2)"></i>Faturados 74</span><span data-s="2"><i style="background:var(--c5)"></i>Bonificados 128</span></div>
+          </div>
+
+          <div class="card span-7">
+            <div class="card-h"><div><h4>Vendas por dia útil <button class="info" type="button" data-tip="Vendas por dia útil|Pagantes vendidos em cada dia útil das últimas 3 semanas. A linha marca o ritmo necessário. Barras abaixo da linha ficam em âmbar.">i</button></h4><p>Últimos 15 dias úteis</p></div>
+              <div class="legend" data-legend="barChart"><span data-s="ok"><i style="background:var(--c1)"></i>No ritmo</span><span data-s="low"><i style="background:var(--warn)"></i>Abaixo</span></div></div>
+            <svg class="chart" id="barChart" viewBox="0 0 560 220" role="img" aria-label="Vendas por dia útil com linha de ritmo necessário"></svg>
+          </div>
+          <div class="card span-5">
+            <div class="card-h"><div><h4>Metas por lote <button class="info" type="button" data-tip="Metas por lote|Pagantes vendidos em cada lote comparados à meta do lote. O lote vira quando atinge a meta ou na data de virada.">i</button></h4><p>Lote atual: 2</p></div></div>
+            <div class="lots">
+              <div class="lot" data-lot="Lote 1|400|400|Esgotado em 18/09"><b>Lote 1</b><div class="prog"><i style="--w:100%"></i></div><span class="num">400 / 400</span></div>
+              <div class="lot" data-lot="Lote 2|286|500|Vira em 30/11 ou ao esgotar"><b>Lote 2</b><div class="prog"><i style="--w:57%"></i></div><span class="num">286 / 500</span></div>
+              <div class="lot" data-lot="Lote 3|0|600|Abre após o lote 2"><b>Lote 3</b><div class="prog"><i style="--w:0%"></i></div><span class="num">0 / 600</span></div>
+              <div class="lot" data-lot="Lote 4|0|500|Último lote"><b>Lote 4</b><div class="prog"><i style="--w:0%"></i></div><span class="num">0 / 500</span></div>
+            </div>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-h"><div><h4>Por tipo de ingresso <button class="info" type="button" data-tip="Tipo de ingresso|Pagantes por categoria vendida. Nesta fase a meta é única e não separa VIP.">i</button></h4></div></div>
+            <svg class="chart" id="hbarType" viewBox="0 0 300 150" role="img" aria-label="Pagantes por tipo de ingresso"></svg>
+          </div>
+          <div class="card span-4">
+            <div class="card-h"><div><h4>Por região <button class="info" type="button" data-tip="Região|Região do comprador a partir do estado informado na inscrição.">i</button></h4></div></div>
+            <svg class="chart" id="hbarRegion" viewBox="0 0 300 150" role="img" aria-label="Pagantes por região"></svg>
+          </div>
+          <div class="card span-4">
+            <div class="card-h"><div><h4>Por porte da imobiliária <button class="info" type="button" data-tip="Porte|Porte da empresa do comprador, informado no formulário de inscrição.">i</button></h4></div></div>
+            <svg class="chart" id="hbarSize" viewBox="0 0 300 150" role="img" aria-label="Pagantes por porte da imobiliária"></svg>
+          </div>
+
+          <div class="card span-6">
+            <div class="card-h"><div><h4>Cupons <button class="info" type="button" data-tip="Cupons|Uso de cada cupom em pedidos pagantes e o desconto total concedido. Cupons de cortesia aparecem só em bonificados.">i</button></h4></div></div>
+            <div class="scroll-x"><table class="tbl"><thead><tr><th>Cupom</th><th class="r">Usos</th><th class="r">Desconto</th><th>Tipo</th></tr></thead><tbody>
+              <tr><td>ALUGUEL10</td><td class="r num">48</td><td class="r num">R$ 8.496</td><td><span class="chip paid">Pago</span></td></tr>
+              <tr><td>FAT-COMERCIAL</td><td class="r num">74</td><td class="r num">R$ 0</td><td><span class="chip paid">Faturado</span></td></tr>
+              <tr><td>ESSENCIAL15</td><td class="r num">31</td><td class="r num">R$ 8.231</td><td><span class="chip paid">Pago</span></td></tr>
+              <tr><td>CORT-EXPOSITOR</td><td class="r num">62</td><td class="r num">n/a</td><td><span class="chip neutral">Bonificado</span></td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="card span-6">
+            <div class="card-h"><div><h4>Pedidos para acompanhar <button class="info" type="button" data-tip="Pedidos para acompanhar|Pedidos pendentes, recusados ou cancelados na Sympla, para o time de educação abordar. Visível só para perfis com acesso restrito.">i</button></h4></div><span class="chip warn">23 abertos</span></div>
+            <div class="scroll-x"><table class="tbl"><thead><tr><th>Comprador</th><th>Status</th><th class="r">Valor</th><th class="r">Há</th></tr></thead><tbody>
+              <tr><td>Imobiliária exemplo A</td><td><span class="chip warn">Aguardando pagamento</span></td><td class="r num">R$ 1.770</td><td class="r">2 dias</td></tr>
+              <tr><td>Imobiliária exemplo B</td><td><span class="chip bad">Recusado</span></td><td class="r num">R$ 3.540</td><td class="r">3 dias</td></tr>
+              <tr><td>Imobiliária exemplo C</td><td><span class="chip bad">Cancelado</span></td><td class="r num">R$ 1.770</td><td class="r">5 dias</td></tr>
+            </tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Aba Marketing ===== -->
+      <div role="tabpanel" id="p-mkt" aria-labelledby="tab-mkt" hidden>
+        <div class="grid12">
+          <div class="span-12">
+            <div class="placeholder">
+              <b>KPIs de marketing em definição</b>
+              <span>Serão fechados nas conversas com os especialistas de mídia e marketing. A aba já nasce com a mesma grade, cards e gráficos da aba Comercial.</span>
+            </div>
+          </div>
+          <div class="card span-12">
+            <div class="card-h"><div><h4>Saúde das integrações <button class="info" type="button" data-tip="Integrações|Status da última sincronização de cada fonte de dados. Fontes com erro deixam os números da aba desatualizados.">i</button></h4><p>Sincronização automática a cada 15 min</p></div></div>
+            <div class="integ">
+              <div class="card"><div class="top"><b>Sympla</b><span class="chip ok">Ativa</span></div><small>Evento 2027 · há 12 min</small></div>
+              <div class="card"><div class="top"><b>Meta Ads</b><span class="chip ok">Ativa</span></div><small>há 14 min</small></div>
+              <div class="card"><div class="top"><b>Google Ads</b><span class="chip bad">Erro</span></div><small>Reconectar a conta</small></div>
+              <div class="card"><div class="top"><b>Google Analytics</b><span class="chip ok">Ativa</span></div><small>há 15 min</small></div>
+              <div class="card"><div class="top"><b>RD Station</b><span class="chip ok">Ativa</span></div><small>Abertura de e-mails</small></div>
+              <div class="card"><div class="top"><b>Google Drive</b><span class="chip bad">Erro</span></div><small>Planilha de compradores</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Todos os números desta página são exemplos para mostrar o layout. Datas: CUPOLA Summit 2027 de 19 a 21/05/2027, dias úteis contados de segunda a sexta.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MOVIMENTO ================= -->
+<section class="block" id="movimento">
+  <div class="wrap">
+    <div class="sec-head reveal"><div><span class="kicker">Movimento</span><h2>Efeitos e animações</h2>
+      <p>Rápidos e com propósito. Entradas até 700 ms, interações até 320 ms. Com "reduzir movimento" ligado no sistema, tudo aparece sem animação.</p></div></div>
+    <div class="fx-grid">
+      <div class="card fx reveal"><b>Contagem de números</b><div class="t-kpi num" data-count="2000" data-replay>2.000</div><code>900 ms · easeOutExpo</code></div>
+      <div class="card fx reveal"><b>Barra que cresce</b><div class="prog"><i style="--w:72%"></i></div><code>scaleX 1 s ao entrar na tela</code></div>
+      <div class="card fx spot reveal"><b>Spotlight no hover</b><span class="t-cap">Passe o mouse no card</span><code>radial lima 20%</code></div>
+      <div class="card fx tilt reveal" data-tilt><b>Inclinação 3D leve</b><span class="t-cap">Só em cards de destaque</span><code>máx. 4 graus</code></div>
+      <div class="card fx reveal"><b>Revelar com desfoque</b><span class="t-cap">Seções entram de baixo com blur</span><code>600 ms · translateY 16px</code></div>
+      <div class="card fx reveal"><b>Brilho no botão</b><button class="btn btn-primary" type="button">Passe o mouse</button><code>varredura 700 ms</code></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span><svg class="brand-logo" style="height:16px;display:inline-block;vertical-align:middle;margin-right:10px" viewBox="0 0 438.8 79.7" role="img" aria-label="CUPOLA"><g fill="#B0F90A"><rect x="31.9" y="63.8" width="15.9" height="15.9" rx="1.9"/><rect y="31.9" width="15.9" height="15.9" rx="1.9"/><rect x="47.8" y="15.9" width="15.9" height="15.9" rx="1.9"/><path d="M45.9,0h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9V1.9c0-1-.8-1.9-1.9-1.9Z"/><path d="M77.8,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2h0c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9h0Z"/><path d="M45.9,31.9h-12.2c-1,0-1.9.8-1.9,1.9v1.2c0,7.1-5.8,12.9-12.9,12.9h-1.2c-1,0-1.9.8-1.9,1.9v12.2c0,1,.8,1.9,1.9,1.9h12.2c1,0,1.9-.8,1.9-1.9v-1.2h0c0-7.1,5.8-12.9,12.9-12.9h1.2c1,0,1.9-.8,1.9-1.9v-12.2c0-1-.8-1.9-1.9-1.9Z"/></g><g fill="currentColor"><path d="M98.5,39.9c0-4.5.6-8.4,1.9-11.5,1.2-3.1,3-5.7,5.4-7.6s5.2-3.3,8.6-4.1c3.4-.8,7.2-1.3,11.5-1.3,7.9,0,14.1,1.3,18.7,3.9,4.6,2.6,7.2,7,7.9,13.4h-12.9c-.5-3-1.9-5-4.2-5.9-2.3-1-5.4-1.4-9.4-1.4s-4,.2-5.8.5c-1.8.3-3.3.9-4.6,1.8-1.3.9-2.3,2.1-3,3.6-.7,1.5-1.1,3.5-1.100,5.9v5.5c0,4.7,1.3,7.9,3.9,9.5,2.6,1.6,6.1,2.4,10.4,2.4s6.9-.5,9.2-1.4c2.3-.9,3.8-2.8,4.5-5.5h12.9c-.7,6.1-3.4,10.4-8,13-4.6,2.6-10.8,3.8-18.6,3.8s-8.1-.4-11.5-1.2c-3.4-.8-6.3-2.2-8.6-4-2.3-1.9-4.1-4.4-5.4-7.5s-1.9-7-1.9-11.6h0Z"/><path d="M158.7,43.6v-27.3h12.8v26.8c0,4.5,1.1,7.6,3.2,9.1,2.2,1.5,5.4,2.2,9.7,2.2s7.5-.8,9.7-2.2c2.1-1.5,3.2-4.5,3.2-9.1v-26.8h11.6v27.3c0,7.3-2.1,12.6-6.2,15.8-4.1,3.2-10.2,4.9-18.3,4.9s-14.7-1.6-19.1-4.9c-4.4-3.2-6.6-8.5-6.6-15.8h0Z"/><path d="M218.1,16.3h32.1c5.8,0,10.1,1.4,12.9,4.3,2.8,2.9,4.2,6.8,4.2,11.9s-1.4,9.2-4.2,12.1c-2.8,2.9-7.1,4.3-12.9,4.3h-19.3v14.5h-12.8V16.3h0ZM254.3,33.5v-1.9c0-1.5-.5-2.8-1.4-3.8s-2.4-1.5-4.5-1.5h-17.4v12.6h17.4c2.1,0,3.6-.5,4.5-1.5s1.4-2.3,1.4-3.9h0Z"/><path d="M271.9,39.5c0-4.5.6-8.4,1.9-11.5s3.2-5.6,5.7-7.5c2.5-1.9,5.5-3.2,9.2-4,3.6-.8,7.9-1.2,12.6-1.2s8.9.4,12.5,1.2c3.6.8,6.7,2.1,9.2,4,2.5,1.9,4.4,4.4,5.7,7.5,1.3,3.1,1.9,6.9,1.9,11.5s-.6,8.6-1.9,11.8c-1.3,3.2-3.2,5.7-5.7,7.7-2.5,1.9-5.5,3.3-9.2,4.1-3.7.8-7.8,1.2-12.5,1.2s-8.9-.4-12.6-1.2c-3.7-.8-6.7-2.2-9.2-4.1-2.5-1.9-4.4-4.5-5.7-7.7-1.3-3.2-1.9-7.1-1.9-11.8ZM317.6,42.2v-5c0-4.5-1.4-7.6-4.1-9.3-2.8-1.8-6.8-2.7-12.2-2.7s-9.5.9-12.3,2.7c-2.8,1.8-4.1,4.9-4.1,9.3v5c0,4.7,1.4,7.9,4.1,9.6,2.8,1.7,6.900,2.6,12.3,2.6s9.5-.8,12.2-2.6c2.8-1.7,4.1-4.9,4.1-9.6Z"/><path d="M338.2,16.3h12.8v36.6h28.6v10.4h-41.4V16.3Z"/><path d="M400.9,16.3h17.6l20.2,47h-13.4l-4.4-10.4h-24l-4.4,10.4h-12l20.3-47h0ZM400.9,43.7h16.1l-8-18.9-8,18.9h0Z"/></g></svg>Painel de eventos · Design System v1.1 · out/2026</span><span>Base visual: cupola.com.br</span></div></footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="chart-tip" id="ctip"></div>
+
+<script>
+(function(){
+  var root=document.documentElement, KEY='cupola-summit-tema';
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var EASE=function(k){return 1-Math.pow(2,-10*k)};
+
+  /* ---------- Tema ---------- */
+  document.getElementById('themeToggle').addEventListener('click',function(){
+    var next=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=next;
+    try{localStorage.setItem(KEY,next);}catch(e){}
+  });
+
+  /* ---------- Tooltip "i" ---------- */
+  var tip=document.getElementById('tip'), cur=null;
+  function show(b){var p=b.dataset.tip.split('|');tip.innerHTML='<b></b><span></span>';tip.firstChild.textContent=p[0];tip.lastChild.textContent=p[1]||'';
+    var r=b.getBoundingClientRect();tip.classList.add('show');var w=tip.offsetWidth,h=tip.offsetHeight;
+    var x=Math.min(Math.max(8,r.left+r.width/2-w/2),window.innerWidth-w-8), y=r.top-h-10; if(y<8)y=r.bottom+10;
+    tip.style.left=x+'px';tip.style.top=y+'px';b.setAttribute('aria-expanded','true');b.setAttribute('aria-describedby','tip');cur=b;}
+  function hide(){tip.classList.remove('show');if(cur){cur.setAttribute('aria-expanded','false');cur.removeAttribute('aria-describedby');}cur=null;}
+  document.querySelectorAll('.info').forEach(function(b){
+    b.setAttribute('aria-label','O que é '+b.dataset.tip.split('|')[0]);b.setAttribute('aria-expanded','false');
+    b.addEventListener('mouseenter',function(){show(b)});b.addEventListener('mouseleave',hide);
+    b.addEventListener('focus',function(){show(b)});b.addEventListener('blur',hide);
+    b.addEventListener('click',function(e){e.stopPropagation();cur===b?hide():show(b)});
+  });
+  document.addEventListener('click',hide);document.addEventListener('keydown',function(e){if(e.key==='Escape')hide()});
+  window.addEventListener('scroll',hide,{passive:true});
+
+  /* ---------- Tooltip dos gráficos ---------- */
+  var ctip=document.getElementById('ctip');
+  function tipAt(ev,html){ctip.innerHTML=html;ctip.classList.add('show');
+    var x=ev.clientX+14,y=ev.clientY-ctip.offsetHeight-12;if(x+ctip.offsetWidth>window.innerWidth-8)x=ev.clientX-ctip.offsetWidth-14;if(y<8)y=ev.clientY+16;
+    ctip.style.left=x+'px';ctip.style.top=y+'px';}
+  function tipOff(){ctip.classList.remove('show')}
+  function row(label,val,color){return '<div class="tt-row"><span>'+(color?'<i class="sw" style="background:'+color+'"></i>':'')+label+'</span><b>'+val+'</b></div>'}
+  var fmt=function(n){return Math.round(n).toLocaleString('pt-BR')};
+
+  /* ---------- Contagem de números (ao aparecer, ao trocar de aba e no hover do card) ---------- */
+  function count(el,d){var to=+el.dataset.count,suf=el.dataset.suffix||'';
+    if(reduce||el._run){el.textContent=fmt(to)+suf;return;}
+    el._run=true;var t0=null;d=d||1100;
+    function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/d);el.textContent=fmt(to*(k===1?1:EASE(k)))+suf;if(k<1)requestAnimationFrame(f);else el._run=false;}
+    el.textContent='0'+suf;requestAnimationFrame(f);}
+  document.querySelectorAll('.kpi').forEach(function(card){card.addEventListener('mouseenter',function(){card.querySelectorAll('[data-count]').forEach(function(n){count(n,700)})})});
+
+  /* ---------- Anel da meta ---------- */
+  function ring(){var pct=686/2000,c=263.9,fg=document.getElementById('ringFg'),tx=document.getElementById('ringTxt');
+    fg.style.transition='none';fg.style.strokeDashoffset=c;void fg.getBoundingClientRect();
+    fg.style.transition='';requestAnimationFrame(function(){fg.style.strokeDashoffset=c*(1-pct)});
+    tx.style.font='600 18px var(--font)';
+    if(reduce){tx.textContent=Math.round(pct*100)+'%';return;}
+    var t0=null;function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/1200);tx.textContent=Math.round(pct*100*(1-Math.pow(1-k,3)))+'%';if(k<1)requestAnimationFrame(f);}requestAnimationFrame(f);}
+  var ringSvg=document.querySelector('.ring');
+  ringSvg.parentNode.parentNode.addEventListener('mouseenter',ring);
+
+  /* ---------- Utilitários SVG ---------- */
+  var NS='http://www.w3.org/2000/svg';
+  function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+  function clear(s){while(s.firstChild)s.removeChild(s.firstChild)}
+  function focusOn(svg,sel){svg.classList.add('focus');svg.querySelectorAll('.s').forEach(function(n){n.classList.toggle('hl',n.matches(sel))});}
+  function focusOff(svg){svg.classList.remove('focus');svg.querySelectorAll('.hl').forEach(function(n){n.classList.remove('hl')});}
+  function svgPoint(svg,ev){var r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return {x:(ev.clientX-r.left)*vb.width/r.width,y:(ev.clientY-r.top)*vb.height/r.height};}
+
+  /* ---------- Linha: pagantes acumulados x meta ---------- */
+  var LINE=[38,95,160,231,298,372,441,512,580,640,686];
+  function lineChart(){
+    var s=document.getElementById('lineChart');clear(s);var W=640,H=240,L=40,R=16,T=12,B=28,weeks=30,max=2000;
+    var x=function(i){return L+(W-L-R)*i/weeks},y=function(v){return T+(H-T-B)*(1-v/max)};
+    [0,500,1000,1500,2000].forEach(function(v,i){var g=el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'gridl fadein',style:'animation-delay:'+(i*60)+'ms'},s);var t=el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},s);t.textContent=fmt(v);});
+    [0,10,20,30].forEach(function(w){var t=el('text',{x:x(w),y:H-8,'text-anchor':'middle'},s);t.textContent='S'+w;});
+    var tl=el('line',{x1:x(0),y1:y(0),x2:x(weeks),y2:y(max),stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'5 5',class:'s meta fadein',style:'animation-delay:.2s'},s);
+    var d=LINE.map(function(v,i){return (i?'L':'M')+x(i)+' '+y(v)}).join(' ');
+    var grad=el('linearGradient',{id:'lg',x1:0,y1:0,x2:0,y2:1},el('defs',{},s));el('stop',{offset:'0','stop-color':'var(--c1)','stop-opacity':.3},grad);el('stop',{offset:'1','stop-color':'var(--c1)','stop-opacity':0},grad);
+    var area=el('path',{d:d+' L'+x(LINE.length-1)+' '+y(0)+' L'+x(0)+' '+y(0)+' Z',fill:'url(#lg)',class:'s pag fadein',style:'animation-delay:.6s;animation-duration:1s'},s);
+    var p=el('path',{d:d,fill:'none',stroke:'var(--c1)','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round',class:'s pag'},s);
+    var len=p.getTotalLength();p.style.setProperty('--len',len);p.classList.add('draw');
+    var pts=LINE.map(function(v,i){var last=i===LINE.length-1;return el('circle',{cx:x(i),cy:y(v),r:last?5:3,fill:last?'var(--lima)':'var(--surface)',stroke:last?'var(--preto)':'var(--c1)','stroke-width':2,class:'pt s pag fadein',style:'animation-delay:'+(0.8+i*0.05)+'s'},s)});
+    var pulse=el('circle',{cx:x(10),cy:y(686),r:5,fill:'none',stroke:'var(--lima)','stroke-width':2,class:'fadein',style:'animation-delay:1.4s'},s);
+    if(!reduce){el('animate',{attributeName:'r',values:'5;14;5',dur:'2.4s',repeatCount:'indefinite'},pulse);el('animate',{attributeName:'opacity',values:'.9;0;.9',dur:'2.4s',repeatCount:'indefinite'},pulse);}
+    var guide=el('line',{x1:0,x2:0,y1:T,y2:H-B,class:'guide'},s);
+    var hit=el('rect',{x:L,y:T,width:W-L-R,height:H-T-B,fill:'transparent'},s);
+    var last=-1;
+    hit.addEventListener('mousemove',function(ev){var pt=svgPoint(s,ev);var i=Math.round((pt.x-L)/((W-L-R)/weeks));i=Math.max(0,Math.min(weeks,i));
+      guide.setAttribute('x1',x(i));guide.setAttribute('x2',x(i));guide.classList.add('on');
+      if(last>=0&&pts[last])pts[last].setAttribute('r',last===LINE.length-1?5:3);
+      var meta=Math.round(max*i/weeks),html='<b>Semana '+i+'</b>';
+      if(i<LINE.length){pts[i].setAttribute('r',7);last=i;html+=row('Pagantes',fmt(LINE[i]),'var(--c1)')+row('Trajetória',fmt(meta))+row('Diferença',(LINE[i]-meta>=0?'+':'')+fmt(LINE[i]-meta));}
+      else{last=-1;html+=row('Trajetória',fmt(meta))+'<div class="tt-row"><span>Semana futura</span></div>';}
+      tipAt(ev,html);});
+    hit.addEventListener('mouseleave',function(){guide.classList.remove('on');tipOff();if(last>=0)pts[last].setAttribute('r',last===LINE.length-1?5:3);last=-1;});
+  }
+
+  /* ---------- Rosca: composição ---------- */
+  var PARTS=[[612,'var(--c1)','Pagos na Sympla','conta na meta'],[74,'var(--c2)','Faturados internamente','conta na meta'],[128,'var(--c5)','Bonificados','fora da meta']];
+  function donut(){
+    var s=document.getElementById('donut');clear(s);var tot=814,r=80,C=2*Math.PI*r,off=0;
+    var g=el('g',{class:'spin'},s);
+    var t=el('text',{x:110,y:106,'text-anchor':'middle',style:'font:600 30px var(--font);letter-spacing:-.03em;fill:var(--ink)'},s);t.textContent='686';
+    var t2=el('text',{x:110,y:130,'text-anchor':'middle'},s);t2.textContent='contam na meta';
+    var arcs=PARTS.map(function(p,i){var len=C*p[0]/tot;
+      var c=el('circle',{cx:110,cy:110,r:r,fill:'none',stroke:p[1],'stroke-width':26,'stroke-dasharray':'0 '+C,'stroke-dashoffset':-off,transform:'rotate(-90 110 110)',class:'s seg'+i,style:'cursor:pointer'},g);
+      c.style.transition='stroke-dasharray 1.1s cubic-bezier(.16,1,.3,1) '+(i*0.18)+'s, opacity .3s, stroke-width .3s';
+      requestAnimationFrame(function(){requestAnimationFrame(function(){c.setAttribute('stroke-dasharray',(len-2)+' '+(C-len+2));});});
+      off+=len;return c;});
+    if(!reduce){g.animate([{transform:'rotate(-40deg) scale(.9)',transformOrigin:'110px 110px',opacity:.2},{transform:'rotate(0) scale(1)',transformOrigin:'110px 110px',opacity:1}],{duration:1100,easing:'cubic-bezier(.16,1,.3,1)'});}
+    function on(i,ev){focusOn(s,'.seg'+i);arcs[i].setAttribute('stroke-width',34);t.textContent=fmt(PARTS[i][0]);t2.textContent=PARTS[i][3];
+      if(ev)tipAt(ev,'<b>'+PARTS[i][2]+'</b>'+row('Ingressos',fmt(PARTS[i][0]),PARTS[i][1])+row('Participação',Math.round(PARTS[i][0]/tot*100)+'%'));}
+    function off_(){focusOff(s);arcs.forEach(function(a){a.setAttribute('stroke-width',26)});t.textContent='686';t2.textContent='contam na meta';tipOff();}
+    arcs.forEach(function(a,i){a.addEventListener('mousemove',function(ev){on(i,ev)});a.addEventListener('mouseleave',off_);});
+    s._on=on;s._off=off_;
+  }
+
+  /* ---------- Barras: vendas por dia útil ---------- */
+  var DAYS=[6,9,11,5,7,10,8,4,6,12,7,8,5,9,6], DATES=['07/10','08/10','09/10','10/10','13/10','14/10','15/10','16/10','17/10','20/10','21/10','22/10','23/10','24/10','27/10'];
+  function barChart(){
+    var s=document.getElementById('barChart');clear(s);var W=560,H=220,L=30,R=10,T=18,B=26,need=9,max=14,n=DAYS.length,bw=(W-L-R)/n;
+    var y=function(a){return T+(H-T-B)*(1-a/max)};
+    [0,5,10].forEach(function(a){el('line',{x1:L,x2:W-R,y1:y(a),y2:y(a),class:'gridl'},s);var t=el('text',{x:L-8,y:y(a)+4,'text-anchor':'end'},s);t.textContent=a;});
+    DAYS.forEach(function(a,i){var ok=a>=need,bx=L+i*bw+bw*.18;
+      var r=el('rect',{x:bx,y:y(a),width:bw*.64,height:y(0)-y(a),rx:5,fill:ok?'var(--c1)':'var(--warn)',class:'bar s '+(ok?'ok':'low'),style:'cursor:pointer;animation-delay:'+(i*0.045)+'s'},s);
+      var lb=el('text',{x:bx+bw*.32,y:y(a)-6,'text-anchor':'middle',class:'vlabel'},s);lb.textContent=a;
+      r.addEventListener('mousemove',function(ev){focusOn(s,'.bar:nth-of-type(0)');r.classList.add('hl');s.classList.add('focus');lb.classList.add('on');
+        tipAt(ev,'<b>'+DATES[i]+'</b>'+row('Pagantes',a,ok?'var(--c1)':'var(--warn)')+row('Necessário',need)+row('Situação',ok?'no ritmo':'abaixo'));});
+      r.addEventListener('mouseleave',function(){focusOff(s);lb.classList.remove('on');tipOff();});
+      if(i%2===0){var t=el('text',{x:L+i*bw+bw/2,y:H-8,'text-anchor':'middle'},s);t.textContent=DATES[i];}});
+    var nl=el('line',{x1:L,x2:W-R,y1:y(need),y2:y(need),stroke:'var(--ink)','stroke-width':1.5,'stroke-dasharray':'4 4'},s);
+    if(!reduce)nl.animate([{strokeDashoffset:120,opacity:0},{strokeDashoffset:0,opacity:1}],{duration:1200,delay:500,easing:'ease-out',fill:'backwards'});
+    var lb=el('text',{x:W-R,y:y(need)-6,'text-anchor':'end',style:'fill:var(--ink);font-weight:600',class:'fadein'},s);lb.textContent='Necessário: 9';
+  }
+
+  /* ---------- Barras horizontais ---------- */
+  function hbar(id,rows,total){
+    var s=document.getElementById(id);clear(s);var W=300,rowH=150/rows.length,L=96,R=40,max=Math.max.apply(null,rows.map(function(r){return r[1]}));
+    rows.forEach(function(r,i){var yy=i*rowH+rowH*.2,h=rowH*.6,w=(W-L-R)*r[1]/max;
+      var t=el('text',{x:0,y:yy+h/2+4},s);t.textContent=r[0];
+      el('rect',{x:L,y:yy,width:W-L-R,height:h,rx:h/2,fill:'var(--surface-2)'},s);
+      var b=el('rect',{x:L,y:yy,width:w,height:h,rx:h/2,fill:'var(--c1)',class:'hbar s r'+i,style:'cursor:pointer;animation-delay:'+(i*0.08)+'s'},s);
+      var v=el('text',{x:L+w+6,y:yy+h/2+4,style:'fill:var(--ink);font-weight:600'},s);
+      if(reduce)v.textContent=r[1];else{var t0=null;(function f(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/900);v.textContent=Math.round(r[1]*EASE(k));if(k<1)requestAnimationFrame(f);})(performance.now());}
+      b.addEventListener('mousemove',function(ev){focusOn(s,'.r'+i);b.setAttribute('fill','var(--lima)');
+        tipAt(ev,'<b>'+r[0]+'</b>'+row('Pagantes',r[1],'var(--c1)')+row('Participação',Math.round(r[1]/total*100)+'%'));});
+      b.addEventListener('mouseleave',function(){focusOff(s);b.setAttribute('fill','var(--c1)');tipOff();});
+    });
+  }
+
+  /* ---------- Lotes ---------- */
+  function lots(scope){scope.querySelectorAll('.lot .prog i').forEach(function(i,k){i.style.animation='none';void i.offsetWidth;i.style.animation='';i.style.animationDelay=(k*0.1)+'s';});}
+  document.querySelectorAll('.lot[data-lot]').forEach(function(l){var d=l.dataset.lot.split('|'),sold=+d[1],goal=+d[2];
+    l.addEventListener('mousemove',function(ev){var pct=Math.round(sold/goal*100);
+      tipAt(ev,'<b>'+d[0]+'</b>'+row('Vendidos',fmt(sold),'var(--lima)')+row('Meta do lote',fmt(goal))+row('Faltam',fmt(goal-sold))+row('Atingido',pct+'%')+'<div class="tt-row"><span>'+d[3]+'</span></div>');});
+    l.addEventListener('mouseleave',tipOff);});
+
+  /* ---------- Legendas interativas ---------- */
+  document.querySelectorAll('.legend[data-legend]').forEach(function(lg){var id=lg.dataset.legend;
+    lg.querySelectorAll('[data-s]').forEach(function(sp){var key=sp.dataset.s;
+      sp.addEventListener('mouseenter',function(){var s=document.getElementById(id);
+        if(id==='donut'){s._on&&s._on(+key);}else focusOn(s,'.'+key);
+        lg.querySelectorAll('[data-s]').forEach(function(o){o.classList.toggle('off',o!==sp)});});
+      sp.addEventListener('mouseleave',function(){var s=document.getElementById(id);if(id==='donut'){s._off&&s._off();}else focusOff(s);
+        lg.querySelectorAll('[data-s]').forEach(function(o){o.classList.remove('off')});});
+    });});
+
+  /* ---------- Tocar animações quando cada peça aparece ---------- */
+  var players={lineChart:lineChart,donut:donut,barChart:barChart,
+    hbarType:function(){hbar('hbarType',[['Individual',402],['Grupo 3+',214],['VIP',70]],686)},
+    hbarRegion:function(){hbar('hbarRegion',[['Sudeste',318],['Sul',201],['Nordeste',88],['Centro-Oeste',57],['Norte',22]],686)},
+    hbarSize:function(){hbar('hbarSize',[['Até 300',236],['301 a 1.000',268],['1.001 a 3.000',131],['Acima 3.000',51]],686)}};
+  function play(target){
+    if(target.dataset&&target.dataset.count!==undefined)return count(target);
+    if(target.classList&&target.classList.contains('ring'))return ring();
+    if(target.classList&&target.classList.contains('lots'))return lots(target);
+    if(players[target.id])players[target.id]();
+  }
+  var watch=[].slice.call(document.querySelectorAll('[data-count], .ring, .lots, #lineChart, #donut, #barChart, #hbarType, #hbarRegion, #hbarSize'));
+  var seen=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){play(e.target);seen.unobserve(e.target);}})},{threshold:.35});
+  watch.forEach(function(w){seen.observe(w)});
+  /* desenha já os gráficos fora da tela em estado final, para nada ficar vazio */
+  Object.keys(players).forEach(function(k){if(!document.getElementById(k).firstChild)players[k]();});
+
+  /* ---------- Abas ---------- */
+  document.querySelectorAll('[data-tabs]').forEach(function(tl){
+    var ind=tl.querySelector('.ind'),btns=[].slice.call(tl.querySelectorAll('[role=tab]'));
+    function move(b){ind.style.width=b.offsetWidth+'px';ind.style.transform='translateX('+(b.offsetLeft-4)+'px)';}
+    function select(b){
+      btns.forEach(function(x){var on=x===b;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;
+        var p=x.getAttribute('aria-controls');if(p){var elp=document.getElementById(p);elp.hidden=!on;
+          if(on){elp.classList.remove('panel-in');void elp.offsetWidth;elp.classList.add('panel-in');
+            watch.forEach(function(w){if(elp.contains(w))play(w)});}}});
+      move(b);}
+    btns.forEach(function(b,i){b.addEventListener('click',function(){select(b)});
+      b.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=btns[(i+(e.key==='ArrowRight'?1:btns.length-1))%btns.length];n.focus();select(n);}});});
+    var sel=function(){return btns.filter(function(b){return b.getAttribute('aria-selected')==='true'})[0]};
+    requestAnimationFrame(function(){move(sel())});window.addEventListener('resize',function(){move(sel())});
+  });
+
+
+  /* ---------- Seletor de evento ---------- */
+  (function(){var b=document.getElementById('evbtn'),m=document.querySelector('.evmenu'),nm=document.getElementById('evname'),st=document.getElementById('evstatus');
+    function close(){m.hidden=true;b.setAttribute('aria-expanded','false')}
+    b.addEventListener('click',function(e){e.stopPropagation();var open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',open)});
+    document.addEventListener('click',function(e){if(!m.contains(e.target))close()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+    m.querySelectorAll('[data-ev]').forEach(function(o){o.addEventListener('click',function(){
+      m.querySelectorAll('[data-ev]').forEach(function(x){x.setAttribute('aria-selected',x===o)});
+      nm.textContent=o.dataset.ev;close();st.textContent='Dados de exemplo de '+o.dataset.ev;
+      var p=document.querySelector('[role=tabpanel]:not([hidden])');p.classList.remove('panel-in');void p.offsetWidth;p.classList.add('panel-in');
+      watch.forEach(function(w){if(p.contains(w))play(w)});});});
+  })();
+
+  /* ---------- Revelar seções ---------- */
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(r){io.observe(r)});
+  setTimeout(function(){document.querySelectorAll('.reveal').forEach(function(r){r.classList.add('in')});},2500);
+
+  /* ---------- Spotlight e inclinação ---------- */
+  document.querySelectorAll('.spot').forEach(function(c){c.addEventListener('mousemove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px');});});
+  if(!reduce)document.querySelectorAll('[data-tilt]').forEach(function(c){c.addEventListener('mousemove',function(e){var r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform='perspective(700px) rotateX('+(-py*8)+'deg) rotateY('+(px*8)+'deg)';});c.addEventListener('mouseleave',function(){c.style.transform=''});});
+  document.querySelectorAll('[data-replay]').forEach(function(n){n.closest('.card').addEventListener('mouseenter',function(){count(n)})});
+})();
+</script>
+</body>
+</html>

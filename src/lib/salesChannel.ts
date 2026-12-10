@@ -12,8 +12,11 @@ export const CANAIS = [
   "Patrocinadores",
   "Instagram Rodrigo",
   "Redes sociais",
+  "Associações e Redes",
 ] as const;
 export const SEM_CANAL = "Sem canal identificado";
+// Canais que ainda não têm regra de atribuição: aparecem com aviso laranja até a regra entrar (e saírem daqui).
+export const CANAIS_SEM_REGRA: readonly string[] = ["Associações e Redes"];
 
 // Nomes antigos digitados nas metas que caem num canal novo.
 const APELIDOS: Record<string, string> = {
@@ -21,6 +24,7 @@ const APELIDOS: Record<string, string> = {
   instagram: "Redes sociais", whatsapp: "Redes sociais", linkedin: "Redes sociais", "redes sociais": "Redes sociais",
   email: "E-mail marketing", "e-mail": "E-mail marketing", "rd station": "E-mail marketing",
   patrocinador: "Patrocinadores", equipe: "Equipe CUPOLA",
+  "redes e associações": "Associações e Redes", "associações": "Associações e Redes", "associacoes e redes": "Associações e Redes", "redes e associacoes": "Associações e Redes",
 };
 export function canalDaMeta(nome: string | null | undefined): string | null {
   const t = (nome ?? "").trim().toLowerCase();

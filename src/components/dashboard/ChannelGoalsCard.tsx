@@ -8,7 +8,7 @@ import { splitTickets, type Ticket } from "@/hooks/useCommercialMetrics";
 import { batchOf, lotesParaLista } from "@/lib/batches";
 import { resumoLotes } from "@/lib/batchSummary";
 import { AvisoDatas } from "./BatchStatus";
-import { CANAIS, SEM_CANAL, metaDoCanal, vendasPorCanal } from "@/lib/salesChannel";
+import { CANAIS, CANAIS_SEM_REGRA, SEM_CANAL, metaDoCanal, vendasPorCanal } from "@/lib/salesChannel";
 
 const int = (n: number) => Math.round(n).toLocaleString("pt-BR");
 const EVENTO = "__evento";
@@ -85,6 +85,7 @@ export function ChannelGoalsCard({ tickets, allTickets, goals }: Props) {
                   <span className="flex items-center gap-2 font-medium">
                     {l.label}
                     {l.meta != null && l.value >= l.meta && <Chip variant="ok">Bateu</Chip>}
+                    {CANAIS_SEM_REGRA.includes(l.label) && <Chip variant="warn">Aguardando definir quais vendas entram</Chip>}
                   </span>
                   <span className="text-muted-foreground">
                     <b className="text-foreground">{int(l.value)}</b>
@@ -112,7 +113,7 @@ export function ChannelGoalsCard({ tickets, allTickets, goals }: Props) {
                 <tbody>
                   {linhas.map((l) => (
                     <tr key={l.label} className="border-b border-border/60">
-                      <td className="py-2">{l.label}</td>
+                      <td className="py-2">{l.label}{CANAIS_SEM_REGRA.includes(l.label) && <span className="ml-2 text-xs text-warn">sem regra ainda</span>}</td>
                       <td className="py-2 text-right tabular-nums">{int(l.value)}</td>
                       <td className="py-2 text-right tabular-nums">{l.meta != null ? int(l.meta) : "—"}</td>
                       <td className="py-2 text-right tabular-nums">{l.pct != null ? `${Math.round(l.pct)}%` : "—"}</td>
