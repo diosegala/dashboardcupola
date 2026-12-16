@@ -13,8 +13,6 @@ export const QUOTAS_INFO = {
   receita: "Quanto cada cota já vendeu, em reais. Com meta de cotas cadastrada, mostra quantas faltam para a meta.",
   metaFalta:
     "Para cada cota: meta (menu Metas), cotas vendidas, % da meta e quantas faltam. O total soma só as cotas que têm meta. Cota sem meta aparece com traço. Em negociação são cotas em negócios abertos, que ainda não contam como vendidas.",
-  semNada: "Cotas do evento no Pipedrive que ainda não têm nenhuma venda nem negócio aberto nesta edição.",
-  semVenda: "Cotas do evento no Pipedrive que ainda não venderam nada nesta edição.",
 };
 
 const int = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -41,11 +39,9 @@ export function SponsorQuotasCard({
   const meta = cotas.reduce((s, r) => s + (r.meta ?? 0), 0);
 
   const comMovimento = rows.filter((r) => r.vendidas > 0 || r.emNegociacao > 0 || (r.meta ?? 0) > 0);
-  const semNada = cotas.filter((r) => !comMovimento.includes(r));
   const escala = Math.max(...comMovimento.map((r) => Math.max(r.meta ?? 0, r.vendidas + r.emNegociacao)), 1);
 
   const comVenda = rows.filter((r) => r.vendidas > 0);
-  const semVenda = cotas.filter((r) => r.vendidas === 0);
 
   return (
     <Card className={className}>
@@ -186,15 +182,6 @@ export function SponsorQuotasCard({
               </div>
             ))}
           </div>
-        )}
-        {aba !== "meta" && (aba === "cota" ? semNada : semVenda).length > 0 && (
-          <p className="flex flex-wrap items-center gap-1.5 border-t pt-3 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              {aba === "cota" ? "Sem venda e sem negociação:" : "Ainda sem venda:"}
-              <InfoTip title={aba === "cota" ? "Sem venda e sem negociação" : "Ainda sem venda"} text={aba === "cota" ? QUOTAS_INFO.semNada : QUOTAS_INFO.semVenda} />
-            </span>
-            {(aba === "cota" ? semNada : semVenda).map((r) => r.nome).join(" · ")}
-          </p>
         )}
       </CardContent>
     </Card>
