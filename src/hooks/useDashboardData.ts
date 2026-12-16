@@ -183,12 +183,25 @@ export function useFormAnswerCounts(eventId: string) {
 const DEAL_COLUMNS = "id, pipedrive_deal_id, title, status, stage_name, org_name, value, won_at, created_at_source, custom_fields, pipeline_pd_id";
 type InvoicedRaw = { deals: any[]; linhas: any[]; account: string | null; funis: number[] } | null;
 // Só a leitura do CRM: roda junto com a leitura das vendas da Sympla, sem esperar por ela.
+// Fim do evento anterior, de onde começam as vendas faturadas do evento. Vem de get_buyer_events, que devolve os
+// eventos anteriores também a quem só tem acesso ao evento atual: lendo a tabela de eventos, essa pessoa não via o
+// anterior e todas as vendas faturadas da história entravam no evento atual.
+async function fimDoEventoAnterior(slug: string, fim: string): Promise<string> {
+  const { data, error } = await supabase.rpc("get_buyer_events" as any, { p_slug: slug });
+  // A função devolve o próprio evento e os anteriores; sem nenhum anterior, é o primeiro evento e vale desde o início.
+  if (!error && Array.isArray(data) && data.length > 0) {
+    return (data as { end_date: string }[]).map((e) => e.end_date).filter((d) => d < fim).sort().pop() ?? "1900-01-01";
+  }
+  const { data: antes } = await supabase.from("events").select("end_date").lt("end_date", fim).order("end_date", { ascending: false }).limit(1);
+  return antes?.[0]?.end_date ?? "1900-01-01";
+}
+
 async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
-  const { data: ev } = await supabase.from("events").select("id, end_date").eq("sympla_event_id", symplaEventId).maybeSingle();
+  const { data: ev } = await supabase.from("events").select("id, slug, end_date").eq("sympla_event_id", symplaEventId).maybeSingle();
   if (!ev) return null;
-  const [{ data: cfg }, { data: antes }] = await Promise.all([
+  const [{ data: cfg }, inicioDoEvento] = await Promise.all([
     supabase.from("sponsorship_config").select("crm_account, pipelines").eq("event_id", ev.id).maybeSingle(),
-    supabase.from("events").select("end_date").lt("end_date", ev.end_date).order("end_date", { ascending: false }).limit(1),
+    fimDoEventoAnterior(ev.slug, ev.end_date),
   ]);
   // Quem não lê a configuração (equipe de vendas) busca os ingressos ganhos sem filtrar a conta: o banco já só
   // entrega negócios ganhos para a equipe. Sem conta configurada para o administrador, não há faturados.
@@ -196,7 +209,7 @@ async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
   if (cfg && !account) return null;
   const daConta = <Q,>(q: Q): Q => (account ? (q as any).eq("crm_account", account) : q);
   const funis = ((cfg?.pipelines as any[]) ?? []).filter((p) => p.represents === "ingressos").map((p) => Number(p.pipeline_pd_id));
-  const inicio = `${antes?.[0]?.end_date ?? "1900-01-01"}T23:59:59`;
+  const inicio = `${inicioDoEvento}T23:59:59`;
   const fim = `${ev.end_date}T23:59:59`;
   const doEvento = (d: any) => {
     const quando = d.status === "won" ? d.won_at : d.created_at_source;

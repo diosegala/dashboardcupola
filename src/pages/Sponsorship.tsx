@@ -88,7 +88,7 @@ const SALES_FIELD_COLUMNS: { key: string; label: string; info: string }[] = [
 // Página Patrocínios: dashboard de leitura do evento escolhido no topo, no modelo da aba Comercial.
 export default function Sponsorship() {
   const { isSeller, isAdmin } = useAuth();
-  const { event, events, isLoading: eventLoading } = useEvent();
+  const { event, events, allEvents, isLoading: eventLoading } = useEvent();
   const config = useSponsorshipConfig(event.id);
   const data = useSponsorshipData(config.data);
   const goalsQuery = useGoals();
@@ -97,8 +97,8 @@ export default function Sponsorship() {
   const read = useReadCrmAccount();
   const save = useSaveSponsorshipConfig();
 
-  const anterior = events.find((e) => e.slug === event.previous_event_slug);
-  const retrasada = anterior ? events.find((e) => e.slug === anterior.previous_event_slug) : undefined;
+  const anterior = allEvents.find((e) => e.slug === event.previous_event_slug);
+  const retrasada = anterior ? allEvents.find((e) => e.slug === anterior.previous_event_slug) : undefined;
   // Vendas oficiais da edição anterior, importadas da planilha.
   const historico = useSponsorshipHistory(anterior?.slug);
   const rotuloAnterior = anterior ? anterior.name.match(/\b(20\d{2})\b/)?.[1] ?? anterior.end_date.slice(0, 4) : "";
