@@ -59,7 +59,7 @@ export function SellerBuyerList() {
     <div className="space-y-6">
       <PageHeader
         title="Compradores"
-        description={`Quem já comprou ${ano}, na Sympla ou em venda faturada, e se veio${anterior ? ` ao ${anterior.label}` : " à edição anterior"}. Nas vendas faturadas, a coluna Cupom mostra quem vendeu.`}
+        description={`Quem já comprou ${ano}, na Sympla ou em venda faturada. Quem veio ${anterior ? `ao ${anterior.label}` : "à edição anterior"} leva uma etiqueta. Nas vendas faturadas, a coluna Cupom mostra quem vendeu.`}
       />
       {participantes.isLoading || vendas.isLoading ? (
         <Skeleton className="h-96" />
@@ -77,30 +77,29 @@ export function SellerBuyerList() {
                   <th className="px-5 py-3 font-medium">Empresa</th>
                   <th className="px-5 py-3 text-right font-medium">Ingressos</th>
                   <th className="px-5 py-3 font-medium">Origem</th>
-                  {anterior && <th className="px-5 py-3 font-medium">{anterior.label}</th>}
                   <th className="px-5 py-3 font-medium">Cupom</th>
                 </tr>
               </thead>
               <tbody>
                 {visiveis.map((l) => (
                   <tr key={l.id} className="border-b last:border-0">
-                    <td className="px-5 py-3 font-medium">{l.nome}</td>
+                    <td className="px-5 py-3 font-medium">
+                      <span className="flex items-center gap-1.5">
+                        {l.nome}
+                        {l.veio && anterior && <Chip variant="ok" className="shrink-0">Veio em {anterior.year}</Chip>}
+                      </span>
+                    </td>
                     <td className="max-w-[260px] truncate px-5 py-3 text-muted-foreground">{l.empresa ?? "—"}</td>
                     <td className="px-5 py-3 text-right">
                       <span className="tabular-nums">{l.ingressos}</span>
                     </td>
                     <td className="px-5 py-3 text-muted-foreground">{l.origem}</td>
-                    {anterior && (
-                      <td className="whitespace-nowrap px-5 py-3">
-                        {l.veio ? <Chip variant="ok">{l.origem === "Faturado" ? "Empresa veio" : "Veio"}</Chip> : <Chip variant="neutral">{l.origem === "Faturado" ? "Empresa não veio" : "Não veio"}</Chip>}
-                      </td>
-                    )}
                     <td className="px-5 py-3 font-mono text-xs">{l.cupom ?? "—"}</td>
                   </tr>
                 ))}
                 {!visiveis.length && (
                   <tr>
-                    <td colSpan={anterior ? 6 : 5} className="px-5 py-8 text-center text-muted-foreground">Ninguém encontrado.</td>
+                    <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">Ninguém encontrado.</td>
                   </tr>
                 )}
               </tbody>

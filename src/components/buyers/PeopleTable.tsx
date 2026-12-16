@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 const int = (n: number) => n.toLocaleString("pt-BR");
 const PAGE = 100;
 
-type Escopo = "todos" | "veio" | "nao";
+type Escopo = "todos" | "veio";
 type Marca = "cupom" | "visita";
 
 interface PeopleTableProps {
@@ -46,15 +46,8 @@ export function PeopleTable({ people, eventSlug, anterior, empresasAnteriores, s
             : p.invoiced
               ? empresasAnteriores.has(chaveEmpresa(p.companies[0] ?? p.name) ?? "")
               : !!p.events[anterior.slug];
-          // Cupons deste evento primeiro; os de outros eventos aparecem ao passar o mouse.
-          const eventosDaPessoa = Object.values(p.events)
-            .map((e) => e.event)
-            .sort((a, b) => Number(b.slug === eventSlug) - Number(a.slug === eventSlug) || b.endDate.localeCompare(a.endDate));
-          const cupons = eventosDaPessoa
-            .flatMap((ev) =>
-              Array.from(p.events[ev.slug].coupons).map((c) => ({ code: parseCoupon(c)?.code ?? c, evento: ev.label, atual: ev.slug === eventSlug })),
-            )
-            .filter((c, i, arr) => arr.findIndex((x) => x.code === c.code && x.evento === c.evento) === i);
+          // Cupom da compra deste evento (os de outros eventos não entram).
+          const cupons = Array.from(new Set(Array.from(p.events[eventSlug]?.coupons ?? []).map((c) => parseCoupon(c)?.code ?? c)));
           const chaveNome = p.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
           const visitas = visitasAvulsas ? (p.emails.map((e) => visitasAvulsas.get(e.toLowerCase())).find(Boolean) ?? visitasAvulsas.get(chaveNome) ?? 0) : 0;
           return { p, veio, cupons, visitas };
@@ -72,7 +65,7 @@ export function PeopleTable({ people, eventSlug, anterior, empresasAnteriores, s
     (!semContatos && (p.emails.some((e) => visibleContact(e)?.includes(termo)) || (digitos.length >= 4 && p.phones.some((t) => visibleContact(t)?.includes(digitos)))));
 
   type Linha = (typeof linhas)[number];
-  const casaEscopo = (l: Linha, e: Escopo) => e === "todos" || (e === "veio") === l.veio;
+  const casaEscopo = (l: Linha, e: Escopo) => e === "todos" || l.veio;
   const casaMarcas = (l: Linha) => (!marcas.has("cupom") || l.cupons.length > 0) && (!marcas.has("visita") || l.visitas > 0);
 
   const lista = useMemo(
@@ -102,7 +95,6 @@ export function PeopleTable({ people, eventSlug, anterior, empresasAnteriores, s
     ? [
         ["todos", "Todos"],
         ["veio", `Vieram ao ${anterior.label}`],
-        ["nao", `Não vieram ao ${anterior.label}`],
       ]
     : [];
   const marcasDisponiveis: [Marca, string][] = [
@@ -171,7 +163,6 @@ export function PeopleTable({ people, eventSlug, anterior, empresasAnteriores, s
                   <TableHead>Empresa</TableHead>
                   {!semContatos && <TableHead>E-mail</TableHead>}
                   {!semContatos && <TableHead>Telefone</TableHead>}
-                  {anterior && <TableHead>{anterior.label}</TableHead>}
                   <TableHead>Cupom</TableHead>
                 </TableRow>
               </TableHeader>
@@ -181,6 +172,7 @@ export function PeopleTable({ people, eventSlug, anterior, empresasAnteriores, s
                     <TableCell className="font-medium">
                       <span className="flex items-center gap-1.5">
                         <span className="block max-w-[170px] truncate">{p.name}</span>
+                        {veio && anterior && <Chip variant="ok" className="shrink-0">Veio em {anterior.year}</Chip>}
                         {p.invoiced && <Chip variant="blue" className="shrink-0">Faturado</Chip>}
                         {visitas > 0 && <Chip variant="lavender" className="shrink-0">{visitas === 1 ? "Visita avulsa" : `${visitas} visitas avulsas`}</Chip>}
                       </span>
@@ -196,31 +188,18 @@ export function PeopleTable({ people, eventSlug, anterior, empresasAnteriores, s
                     {!semContatos && (
                       <TableCell className="whitespace-nowrap tabular-nums text-foreground/80">{visibleContact(p.phones[0]) ? formatPhone(p.phones[0]) : "—"}</TableCell>
                     )}
-                    {anterior && (
-                      <TableCell className="whitespace-nowrap">
-                        {veio ? (
-                          <Chip variant="ok">{p.invoiced ? "Empresa veio" : "Veio"}</Chip>
-                        ) : (
-                          <Chip variant="neutral">{p.invoiced ? "Empresa não veio" : "Não veio"}</Chip>
-                        )}
-                      </TableCell>
-                    )}
                     <TableCell className="whitespace-nowrap">
-                      {/* Faturado: não tem cupom, mostra quem vendeu. Sympla: um cupom só, os demais no hover. */}
+                      {/* Faturado: não tem cupom, mostra quem vendeu. Sympla: o cupom da compra deste evento. */}
                       {p.invoiced ? (
                         <span className="font-medium text-foreground/80">{p.invoiced.seller ?? "—"}</span>
                       ) : cupons.length === 0 ? (
                         <span className="text-muted-foreground">—</span>
                       ) : (
                         <span
-                          title={cupons.map((c) => `${c.code} (${c.evento})`).join("\n")}
-                          className={cn(
-                            "inline-block max-w-[180px] truncate rounded-md px-1.5 py-0.5 align-middle font-mono text-[11px]",
-                            cupons[0].atual ? "bg-data-blue/10 text-data-blue" : "bg-secondary text-muted-foreground",
-                          )}
+                          title={cupons.join("\n")}
+                          className="inline-block max-w-[180px] truncate rounded-md bg-data-blue/10 px-1.5 py-0.5 align-middle font-mono text-[11px] text-data-blue"
                         >
-                          {cupons[0].code}
-                          {!cupons[0].atual && <span className="ml-1 font-sans opacity-70">{cupons[0].evento}</span>}
+                          {cupons[0]}
                         </span>
                       )}
                     </TableCell>
