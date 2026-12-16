@@ -38,6 +38,20 @@ describe("campos do CRM", () => {
     expect(fieldStatuses({ ...config, crm_read: { read_at: null, labels: [] } }, won, new Map())[0].state).toBe("nao_lida");
   });
 
+  it("campo padrão que a sincronização não traz é pendência do painel, não do CRM", () => {
+    const cfg = { ...config, field_mapping: { ...config.field_mapping, site: { object: "organization" as const, field_key: "__website", name: "Site", field_type: "varchar" } } };
+    const won = [deal("a", { org_pd_id: 1 })];
+    const semChave = fieldStatuses(cfg, won, new Map([[1, { pd_id: 1, name: "A", custom_fields: { x: 1 } }]]));
+    expect(semChave.find((s) => s.key === "site")?.state).toBe("sem_sincronizacao");
+    const comChave = fieldStatuses(cfg, won, new Map([[1, { pd_id: 1, name: "A", custom_fields: { __website: null } }]]));
+    expect(comChave.find((s) => s.key === "site")?.state).toBe("vazio");
+  });
+
+  it("conta valores com opção criada no Pipedrive depois da última leitura", () => {
+    const won = [deal("a", { custom_fields: { pg: 1 } }), deal("b", { custom_fields: { pg: 99 } })];
+    expect(fieldStatuses(config, won, new Map()).find((s) => s.key === "payment_method")?.semRotulo).toBe(1);
+  });
+
   it("traduz opção, data e mostra só o tipo do documento", () => {
     expect(fieldText(config.field_mapping.payment_method, 2, new Map())).toBe("Permuta");
     expect(fieldText(config.field_mapping.first_due_date, "2026-12-10", new Map())).toBe("10/12/26");
@@ -86,6 +100,34 @@ describe("prospecção", () => {
     expect(p.conversao).toBeCloseTo(1 / 4);
     expect(p.perdidosSemMotivo).toBe(1);
     expect(prospecting(config, deals, stages, window, "2026-11-05", "B").abordadas).toBe(2);
+    expect(p.temperaturaFonte).toBe("etiqueta");
+  });
+
+  it("temperatura pelo campo do negócio, perto do fechamento e no funil todo", () => {
+    const etapas = ["Lead", "Reunião", "Negociação", "Fechamento"].map((name, i) => ({ pd_id: 200 + i, pipeline_pd_id: 7, name, order_nr: i + 1, days_to_rotten: null }));
+    const cfg = {
+      ...config,
+      crm_read: { read_at: "2026-11-01T00:00:00Z", labels: [] },
+      field_mapping: { ...config.field_mapping, temperature: { object: "deal" as const, field_key: "tp", field_type: "set", name: "Temperatura", options: [{ id: 1, label: "Quente" }, { id: 2, label: "Morno" }, { id: 3, label: "Frio" }] } },
+    };
+    const aberto = (id: string, stage: number, tp: number[] | null, value = 10) => deal(id, { status: "open", won_at: null, stage_id: String(stage), value, custom_fields: tp ? { tp } : {} });
+    const deals = [aberto("a", 200, null), aberto("b", 202, [1], 100), aberto("c", 202, [3]), aberto("d", 203, [2, 1]), aberto("e", 202, null), aberto("f", 201, [3])];
+    const p = prospecting(cfg, deals, etapas, window, "2026-11-05", null);
+    expect(p.temperaturaFonte).toBe("campo");
+    expect(p.quentes).toBe(2);
+    expect(p.temperatura.etapasPerto).toEqual(["Negociação", "Fechamento"]);
+    expect(p.temperatura.perto.quente).toEqual({ negocios: 2, valor: 110 });
+    expect(p.temperatura.perto.frio.negocios).toBe(1);
+    expect(p.temperatura.perto.sem.negocios).toBe(1);
+    expect(p.temperatura.todo.sem.negocios).toBe(2);
+    expect(p.temperatura.todo.frio.negocios).toBe(2);
+  });
+
+  it("sem campo nem etiqueta de temperatura, não inventa número", () => {
+    const p = prospecting({ ...config, crm_read: { read_at: "2026-11-01T00:00:00Z", labels: [] } }, [deal("a", { status: "open", won_at: null, stage_id: "100" })], stages, window, "2026-11-05", null);
+    expect(p.quentes).toBeNull();
+    expect(p.temperaturaFonte).toBeNull();
+    expect(p.temperatura.todo.sem.negocios).toBe(1);
   });
 });
 

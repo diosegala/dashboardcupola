@@ -1,7 +1,7 @@
 // Cálculos dos cards Prospecção, Renovação, Recebimentos, Entregas e Adicionais, e a situação de cada campo do CRM.
 // Nada aqui conhece nomes de evento, cota, funil ou campo: tudo vem da configuração e da leitura da conta.
 
-import { INFO_FIELDS, isEventProduct, norm, quotaOfProduct, suggestTemperature, type FieldRef, type SponsorshipDraft } from "@/lib/sponsorship";
+import { INFO_FIELDS, isEventProduct, norm, quotaOfProduct, standardKey, suggestStageGroup, suggestTemperature, type FieldRef, type SponsorshipDraft } from "@/lib/sponsorship";
 import { addDays, inEdition, saoPauloDate, type CatalogRow, type DealProductRow, type DealRow, type SponsorshipMetrics } from "@/lib/sponsorshipMetrics";
 
 // ---------- valores dos campos personalizados ----------
@@ -63,7 +63,8 @@ export const documentType = (raw: unknown) => {
 };
 
 // ---------- situação de cada campo ----------
-export type FieldState = "nao_lida" | "nao_existe" | "vazio" | "parcial" | "ok";
+// sem_sincronizacao: o campo existe no Pipedrive, mas a sincronização do painel ainda não traz o valor (falta do painel, não do CRM).
+export type FieldState = "nao_lida" | "nao_existe" | "sem_sincronizacao" | "vazio" | "parcial" | "ok";
 export interface FieldStatus {
   key: string;
   label: string;
@@ -71,18 +72,38 @@ export interface FieldStatus {
   preenchidos: number;
   total: number;
   nome: string | null;
+  // Valores com opção que o painel não conhece: o Pipedrive ganhou ou mudou opções depois da última leitura da conta.
+  semRotulo: number;
+}
+
+// Valores de um campo de opções cujo id não está entre as opções guardadas na última leitura.
+export function unknownOptions(ref: FieldRef | undefined, raw: unknown): number {
+  if (!ref?.options?.length || !["enum", "set"].includes(ref.field_type ?? "") || !filled(raw)) return 0;
+  const ids = Array.isArray(raw) ? raw : String(raw).split(",");
+  return ids.filter((x) => {
+    const v = x && typeof x === "object" ? (x as any).id ?? (x as any).value : x;
+    return !ref.options!.some((o) => String(o.id) === String(v).trim());
+  }).length;
 }
 
 // Para cada informação: o campo existe na conta? Se existe, em quantos negócios ganhos da edição está preenchido?
 export function fieldStatuses(config: SponsorshipDraft, wonDeals: DealRow[], orgs: Map<number, OrgRow>): FieldStatus[] {
   return INFO_FIELDS.map((i) => {
     const ref = config.field_mapping[i.key];
-    const base = { key: i.key, label: i.label, nome: ref?.name ?? null };
+    const base = { key: i.key, label: i.label, nome: ref?.name ?? null, semRotulo: 0 };
     if (!config.crm_read.read_at) return { ...base, state: "nao_lida" as const, preenchidos: 0, total: wonDeals.length };
     if (!ref) return { ...base, state: "nao_existe" as const, preenchidos: 0, total: wonDeals.length };
-    const preenchidos = wonDeals.filter((d) => filled(rawField(ref, d, d.org_pd_id != null ? orgs.get(d.org_pd_id) : undefined))).length;
+    const valores = wonDeals.map((d) => rawField(ref, d, d.org_pd_id != null ? orgs.get(d.org_pd_id) : undefined));
+    const preenchidos = valores.filter(filled).length;
+    const semRotulo = valores.reduce<number>((t, v) => t + unknownOptions(ref, v), 0);
+    // Campo padrão (chave "__..."): se nenhum registro lido tem a chave, a sincronização ainda não guarda esse campo.
+    const chave = standardKey(ref);
+    if (chave && !preenchidos) {
+      const fonte = ref.object === "deal" ? wonDeals.map((d) => d.custom_fields) : [...orgs.values()].map((o) => o.custom_fields);
+      if (!fonte.some((c) => c && chave in c)) return { ...base, state: "sem_sincronizacao" as const, preenchidos: 0, total: wonDeals.length };
+    }
     const state: FieldState = !wonDeals.length ? "ok" : preenchidos === 0 ? "vazio" : preenchidos < wonDeals.length ? "parcial" : "ok";
-    return { ...base, state, preenchidos, total: wonDeals.length };
+    return { ...base, state, preenchidos, total: wonDeals.length, semRotulo };
   });
 }
 
@@ -135,7 +156,11 @@ export interface Prospect {
   emNegociacao: number;
   ganhos: number;
   perdidos: number;
-  quentes: number | null; // null = a conta não tem etiqueta de temperatura
+  quentes: number | null; // null = a conta não tem campo nem etiqueta de temperatura
+  // De onde veio a temperatura: campo do negócio, etiquetas ou nada encontrado.
+  temperaturaFonte: "campo" | "etiqueta" | null;
+  // Negócios abertos por temperatura: só nas etapas perto do fechamento e no funil todo.
+  temperatura: { perto: TempDist; todo: TempDist; etapasPerto: string[] };
   valorAberto: number;
   conversao: number | null;
   etapas: ProspectStage[];
@@ -145,6 +170,10 @@ export interface Prospect {
   // Negócios por canal de origem (null = sem canal no Pipedrive). Vazio quando a conta não tem o campo.
   canais: { canal: string | null; negocios: number; ganhos: number; abertos: number }[];
 }
+
+export type TempKey = "quente" | "morno" | "frio" | "sem";
+export type TempDist = Record<TempKey, { negocios: number; valor: number }>;
+const emptyDist = (): TempDist => ({ quente: { negocios: 0, valor: 0 }, morno: { negocios: 0, valor: 0 }, frio: { negocios: 0, valor: 0 }, sem: { negocios: 0, valor: 0 } });
 
 const median = (xs: number[]) => {
   if (!xs.length) return null;
@@ -209,13 +238,54 @@ export function prospecting(
     if (!m) semMotivo++;
     else contagem.set(m, (contagem.get(m) ?? 0) + 1);
   }
+  // Temperatura: primeiro o campo do negócio ("Temperatura da negociação"); sem ele, as etiquetas Frio, Morno e Quente.
+  const campoTemp = config.field_mapping.temperature;
+  const quenteCampo = (campoTemp?.options ?? []).filter((o) => suggestTemperature(o.label) === "quente").map((o) => String(o.id));
   const quentesIds = config.crm_read.labels.filter((l) => suggestTemperature(l.label) === "quente").map((l) => String(l.id));
+  const temperaturaFonte = campoTemp && quenteCampo.length ? "campo" : quentesIds.length ? "etiqueta" : null;
+  // Temperatura de um negócio: a opção do campo (ou a etiqueta) cujo nome tem quente, morno ou frio.
+  const tempPorId = new Map<string, string>(
+    (temperaturaFonte === "campo" ? campoTemp?.options ?? [] : config.crm_read.labels)
+      .map((o) => [String(o.id), suggestTemperature(o.label)] as const)
+      .filter((x): x is readonly [string, string] => x[1] != null),
+  );
+  const tempOf = (d: DealRow): TempKey => {
+    if (!temperaturaFonte) return "sem";
+    const raw = temperaturaFonte === "campo" ? rawField(campoTemp, d, undefined) : d.label_ids;
+    const ids = Array.isArray(raw) ? raw : raw == null || raw === "" ? [] : String(raw).split(",");
+    const ts = ids.map((x) => tempPorId.get(String(x && typeof x === "object" ? (x as any).id ?? (x as any).value : x).trim())).filter(Boolean) as string[];
+    // Mais de uma marcada (campo de múltipla escolha): vale a mais quente.
+    return (["quente", "morno", "frio"] as const).find((t) => ts.includes(t)) ?? "sem";
+  };
+  const ehQuente = (d: DealRow) => tempOf(d) === "quente";
+  // Perto do fechamento: a partir da primeira etapa do grupo Negociação (configuração ou nome da etapa) até o fim do funil.
+  const grupoDe = (s: StageRow) => config.stage_groups[String(s.pd_id)] ?? suggestStageGroup(s.name);
+  const etapasPerto = [...pipes].flatMap((p) => {
+    const doFunil = etapasFunil.filter((s) => s.pipeline_pd_id === p);
+    const i = doFunil.findIndex((s) => grupoDe(s) === "negociacao");
+    return i < 0 ? [] : doFunil.slice(i);
+  });
+  const idsPerto = new Set(etapasPerto.map((s) => String(s.pd_id)));
+  const temperatura = { perto: emptyDist(), todo: emptyDist(), etapasPerto: etapasPerto.map((s) => s.name) };
+  for (const d of lista) {
+    if (d.status !== "open") continue;
+    const t = tempOf(d);
+    const v = share(d).valor;
+    temperatura.todo[t].negocios += 1;
+    temperatura.todo[t].valor += v;
+    if (idsPerto.has(String(d.stage_id))) {
+      temperatura.perto[t].negocios += 1;
+      temperatura.perto[t].valor += v;
+    }
+  }
   return {
     abordadas: lista.length,
     emNegociacao: lista.filter((d) => d.status === "open").length,
     ganhos,
     perdidos: perdidosLista.length,
-    quentes: quentesIds.length ? lista.filter((d) => d.status === "open" && (d.label_ids ?? []).some((id) => quentesIds.includes(String(id)))).length : null,
+    quentes: temperaturaFonte ? lista.filter((d) => d.status === "open" && ehQuente(d)).length : null,
+    temperaturaFonte,
+    temperatura,
     valorAberto: lista.filter((d) => d.status === "open").reduce((t, d) => t + share(d).valor, 0),
     conversao: sairamDaPrimeira > 0 ? ganhos / sairamDaPrimeira : null,
     etapas,

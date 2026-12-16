@@ -351,6 +351,7 @@ export const INFO_FIELDS: InfoField[] = [
   { key: "payment_status", label: "Status do pagamento", object: "deal", types: ["enum", "set", "varchar"], names: ["status do pagamento", "situacao do pagamento"], options: ["pago", "pendente", "atrasado"], info: "Se o patrocinador já pagou. Depois pode vir do financeiro." },
   { key: "signing_date", label: "Data de assinatura", object: "deal", types: ["date"], names: ["data de assinatura", "assinatura"], info: "Dia em que o contrato foi assinado." },
   { key: "sdr", label: "SDR", object: "deal", types: ["user"], names: ["sdr", "pre-vendas", "prospeccao"], info: "Pessoa que prospectou o negócio. Sem SDR aparece como \"Sem SDR\"." },
+  { key: "temperature", label: "Temperatura", object: "deal", types: ["enum", "set"], names: ["temperatura", "temperatura da negociacao", "temperatura do negocio"], options: ["quente", "morno", "frio"], info: "Quente, morno ou frio, marcado pelo time no negócio. Alimenta o número de quentes da Prospecção. Sem o campo, o painel procura etiquetas de negócio com esses nomes." },
   { key: "origin", label: "Canal de origem", object: "deal", types: ["enum"], names: ["canal de origem"], info: "De onde veio o negócio: carteira de clientes, reativação, indicação, prospecção ativa, site etc. Vem do campo padrão \"Canal de origem\" do Pipedrive e alimenta a aba Canais da Prospecção." },
   { key: "deliveries", label: "Entregas concluídas", object: "deal", types: ["set"], names: ["entregas concluidas", "entregas"], info: "Campo de múltipla escolha com as contrapartidas já entregues ao patrocinador. Cada opção deve ter o nome de uma entrega da lista do evento." },
   { key: "installments_count", label: "Número de parcelas", object: "deal", types: ["enum", "int", "double", "varchar"], names: ["numero de parcelas", "quantidade de parcelas", "parcelas"], info: "Usado quando o negócio não tem parcelas lançadas no Pipedrive: valor dividido por este número." },
@@ -417,6 +418,14 @@ export function suggestFieldMapping(dealFields: CrmField[], orgFields: CrmField[
   return result;
 }
 
+// Campos padrão da organização usados pelo painel: informação -> chave do Pipedrive.
+export const STANDARD_ORG_FIELDS: [string, string][] = [
+  ["site", "website"],
+  ["linkedin", "linkedin"],
+];
+// Chave guardada pela sincronização para um campo padrão ("__website"); null para campo personalizado.
+export const standardKey = (ref: FieldRef | undefined) => (ref?.field_key.startsWith("__") ? ref.field_key : null);
+
 // Mapeamento completo a partir da leitura da conta: guarda nome, tipo e opções de cada campo encontrado.
 export function mappingFromCrm(dealFields: CrmField[], orgFields: CrmField[]): Record<string, FieldRef> {
   const base = suggestFieldMapping(dealFields, orgFields);
@@ -429,6 +438,12 @@ export function mappingFromCrm(dealFields: CrmField[], orgFields: CrmField[]): R
   delete out.origin;
   const canal = dealFields.find((f) => f.key === "channel");
   if (canal) out.origin = { object: "deal", field_key: "__channel", name: canal.name, field_type: canal.field_type, options: canal.options };
+  // Site e LinkedIn: o Pipedrive guarda nos campos padrão da organização ("website" e "linkedin"). Só entram quando a
+  // conta não tem um campo personalizado para isso. A sincronização deve guardar o valor em custom_fields.__website e __linkedin.
+  for (const [k, std] of STANDARD_ORG_FIELDS) {
+    const f = orgFields.find((x) => x.key === std);
+    if (!out[k] && f && f.active_flag !== false) out[k] = { object: "organization", field_key: `__${std}`, name: f.name, field_type: f.field_type };
+  }
   return out;
 }
 

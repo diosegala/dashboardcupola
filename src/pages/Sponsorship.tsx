@@ -58,6 +58,7 @@ import { SponsorReceiptsCard } from "@/components/sponsorship/SponsorReceiptsCar
 import { SponsorDeliveriesCard } from "@/components/sponsorship/SponsorDeliveriesCard";
 import { SponsorAddonsCard } from "@/components/sponsorship/SponsorAddonsCard";
 import { SponsorMonthlyCard } from "@/components/sponsorship/SponsorMonthlyCard";
+import { SponsorTemperatureCard } from "@/components/sponsorship/SponsorTemperatureCard";
 import { previousSponsorSales } from "@/hooks/useSponsorshipSales";
 import { sponsorMonthly } from "@/lib/monthlyRevenue";
 
@@ -342,6 +343,7 @@ export default function Sponsorship() {
                   evolucao={evolucao}
                 />
                 <div className="col-span-12 flex flex-col gap-[14px] lg:col-span-5">
+                  <SponsorTemperatureCard data={view.prospect} />
                   <SponsorRenewalCard
                     rows={view.renov}
                     rotuloAnterior={rotuloAnterior}
@@ -369,11 +371,6 @@ export default function Sponsorship() {
                 />
                 )}
               </div>
-              {!exemplo && data.data?.lastSync && (
-                <p className="text-right text-[11px] text-muted-foreground">
-                  Atualizado em {new Date(data.data.lastSync).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-                </p>
-              )}
             </div>
           )}
         </div>

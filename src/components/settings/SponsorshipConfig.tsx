@@ -283,7 +283,7 @@ export function SponsorshipConfig({ event, open, onClose }: Props) {
             ) : (
               <>
                 <p className="text-xs text-muted-foreground">
-                  Lidos em {new Date(draft.crm_read.read_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. Campo que não existe esconde só a coluna ou o card que depende dele, com um aviso na página.
+                  Lidos em {new Date(draft.crm_read.read_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. Campo que não existe esconde só a coluna ou o card que depende dele, com um aviso na página. Campo ou opção criado ou renomeado no Pipedrive depois disso só aparece no painel depois de ler a conta de novo.
                 </p>
                 <div className="grid gap-1.5 sm:grid-cols-2">
                   {visibleInfoFields().map((i) => {
