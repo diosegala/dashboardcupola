@@ -8,6 +8,7 @@ import { withBatchByDate } from "@/lib/batches";
 import { batchCalendar } from "@/lib/batchCalendar";
 import { batchCalendarVersion } from "@/hooks/useEventBatches";
 import { fetchAllPages } from "@/lib/fetchPages";
+import { parametrosDoEvento, type ParametrosEvento } from "@/lib/eventParams";
 import { useAuth } from "@/hooks/useAuth";
 
 export interface DateRange {
@@ -181,7 +182,7 @@ export function useFormAnswerCounts(eventId: string) {
 // produto, título "[SUM] ... | N ingressos"), entre o fim do evento anterior e o fim deste (o produto é o mesmo todo ano).
 // Ganhos contam como venda; abertos ficam "em negociação". Quem não pode ler o CRM recebe lista vazia.
 const DEAL_COLUMNS = "id, pipedrive_deal_id, title, status, stage_name, org_name, value, won_at, created_at_source, custom_fields, pipeline_pd_id";
-type InvoicedRaw = { deals: any[]; linhas: any[]; account: string | null; funis: number[] } | null;
+type InvoicedRaw = { deals: any[]; linhas: any[]; account: string | null; funis: number[]; params: ParametrosEvento } | null;
 // Só a leitura do CRM: roda junto com a leitura das vendas da Sympla, sem esperar por ela.
 // Fim do evento anterior, de onde começam as vendas faturadas do evento. Vem de get_buyer_events, que devolve os
 // eventos anteriores também a quem só tem acesso ao evento atual: lendo a tabela de eventos, essa pessoa não via o
@@ -197,10 +198,10 @@ async function fimDoEventoAnterior(slug: string, fim: string): Promise<string> {
 }
 
 async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
-  const { data: ev } = await supabase.from("events").select("id, slug, end_date").eq("sympla_event_id", symplaEventId).maybeSingle();
+  const { data: ev } = await supabase.from("events").select("id, slug, name, end_date").eq("sympla_event_id", symplaEventId).maybeSingle();
   if (!ev) return null;
   const [{ data: cfg }, inicioDoEvento] = await Promise.all([
-    supabase.from("sponsorship_config").select("crm_account, pipelines").eq("event_id", ev.id).maybeSingle(),
+    supabase.from("sponsorship_config").select("crm_account, pipelines, field_mapping").eq("event_id", ev.id).maybeSingle(),
     fimDoEventoAnterior(ev.slug, ev.end_date),
   ]);
   // Quem não lê a configuração (equipe de vendas) busca os ingressos ganhos sem filtrar a conta: o banco já só
@@ -209,6 +210,9 @@ async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
   if (cfg && !account) return null;
   const daConta = <Q,>(q: Q): Q => (account ? (q as any).eq("crm_account", account) : q);
   const funis = ((cfg?.pipelines as any[]) ?? []).filter((p) => p.represents === "ingressos").map((p) => Number(p.pipeline_pd_id));
+  // Produto de ingresso e sigla do evento (padrão Summit). Sem parâmetros, não há como reconhecer os faturados.
+  const params = parametrosDoEvento(ev.name, (cfg?.field_mapping as any)?._config?.evento);
+  if (!params) return null;
   const inicio = `${inicioDoEvento}T23:59:59`;
   const fim = `${ev.end_date}T23:59:59`;
   const doEvento = (d: any) => {
@@ -220,10 +224,10 @@ async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
   const porTitulo = funis.length && account
     ? fetchAllPages((from, to) =>
         supabase.from("deals").select(DEAL_COLUMNS).eq("crm_account", account).in("pipeline_pd_id", funis)
-          .in("status", ["won", "open"]).eq("is_deleted", false).or("title.ilike.%ingress%,title.ilike.%[SUM]%").order("id").range(from, to) as any)
+          .in("status", ["won", "open"]).eq("is_deleted", false).or(`title.ilike.%ingress%,title.ilike.%[${params.sigla}]%`).order("id").range(from, to) as any)
     : Promise.resolve([] as any[]);
   const { data: produtos } = await daConta(supabase.from("crm_products").select("pd_id, name").eq("kind", "product"));
-  const ids = (produtos ?? []).filter((p) => isTicketProduct(p.name)).map((p) => p.pd_id);
+  const ids = (produtos ?? []).filter((p) => isTicketProduct(p.name, params)).map((p) => p.pd_id);
   let linhas: any[] = [];
   try {
     linhas = ids.length
@@ -245,7 +249,7 @@ async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
   if (respostas.some((r) => r.error)) return null;
   respostas.forEach((r) => (r.data ?? []).forEach((d) => negocios.set(d.id, d)));
   (await porTitulo).forEach((d: any) => negocios.has(d.id) || negocios.set(d.id, d));
-  return { deals: [...negocios.values()].filter(doEvento), linhas, account, funis };
+  return { deals: [...negocios.values()].filter(doEvento), linhas, account, funis, params };
 }
 
 // Empresas que já fecharam patrocínio: os nomes delas costumam virar cupom. Quem não lê o CRM recebe lista vazia.
@@ -265,7 +269,7 @@ async function fetchSponsorCompanies(symplaEventId: string): Promise<string[]> {
 function invoicedFromRaw(raw: InvoicedRaw, symplaSales: any[]) {
   if (!raw) return [];
   // Conta do Pipedrive em cada ingresso, para o painel abrir o negócio no CRM.
-  return invoicedToTickets(raw.deals, raw.linhas, symplaSales).map((t) => ({
+  return invoicedToTickets(raw.deals, raw.linhas, symplaSales, raw.params).map((t) => ({
     ...t,
     crm_account: raw.account,
     // Funil de ingressos (Educação) do evento: só ele entra em Em andamento; Patrocínios e cotas ficam fora.

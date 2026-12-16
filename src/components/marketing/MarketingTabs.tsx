@@ -2,6 +2,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEvent } from "@/hooks/useEvent";
+import { useEventParams } from "@/hooks/useEventParams";
+import { edicaoNoNome, marcaDoEvento, semTagDoEvento, type ParametrosEvento } from "@/lib/eventParams";
 import { Button } from "@/components/ui/button";
 import {
   Wallet, Eye, MousePointerClick, BarChart3, Target, MessageCircle, ShoppingCart, Crosshair,
@@ -160,16 +162,10 @@ function Overview({ adMetrics, emailCampaigns, tickets, goals, range }: Marketin
 }
 
 // ---------- Mídia paga (Meta Ads e Google Ads usam o mesmo desenho) ----------
-// O que é do Summit, em anúncios e e-mails: "summit", "[sum]", "[sum27]", "sum27" e variações, sem diferença de maiúsculas.
-const DO_SUMMIT = /summit|\[\s*sum\s*\d*\s*\]|\bsum\s*\d{2}\b/i;
-// Ano de edição escrito no nome ([SUM26], "SUM 26", "Summit 2026", "Summit 26"); null quando o nome não diz.
-function edicaoNoNome(nome: string): string | null {
-  const m = nome.match(/\[?\s*sum(?:mit)?\s*(?:20)?(\d{2})\b/i);
-  return m ? m[1] : null;
-}
-function campanhasDoEvento(linhas: any[]) {
-  const doEvento = linhas.filter((a) => DO_SUMMIT.test(a.campaign_name || ""));
-  return doEvento.length ? doEvento : linhas;
+// O que é do evento, em anúncios e e-mails: o nome e a sigla configurados no evento (Summit: "summit", "[sum]",
+// "[sum27]", "sum27" e variações, sem diferença de maiúsculas). Sem parâmetros no evento, nada entra.
+function campanhasDoEvento(linhas: any[], marca: RegExp | null) {
+  return marca ? linhas.filter((a) => marca.test(a.campaign_name || "")) : [];
 }
 
 function AdsTab({ fonte, adMetrics, previousAdMetrics, goals, range, foraAds = 0 }: MarketingTabsProps & { fonte: "meta" | "google_ads"; foraAds?: number }) {
@@ -226,26 +222,27 @@ function AdsTab({ fonte, adMetrics, previousAdMetrics, goals, range, foraAds = 0
 }
 
 // ---------- E-mail (RD Station) ----------
-// A conta do RD Station tem e-mails de outros produtos da CUPOLA. Com algum do Summit no período, só eles contam
-// (aqui e no Funil de KPIs).
-function emailsDoEvento(todos: any[]) {
-  const doEvento = todos.filter((c) => DO_SUMMIT.test(c.name || c.subject || ""));
-  return doEvento.length ? doEvento : todos;
+// A conta do RD Station tem e-mails de outros produtos da CUPOLA: só os do evento contam (aqui e no Funil de KPIs).
+function emailsDoEvento(todos: any[], marca: RegExp | null) {
+  return marca ? todos.filter((c) => marca.test(c.name || c.subject || "")) : [];
 }
 
 // Todos os e-mails da edição, do mais recente para o mais antigo, sem depender do período do painel:
 // cada novo disparo entra no topo na próxima sincronização do RD Station.
 function useEmailsDaEdicao() {
   const { event } = useEvent();
+  const { params } = useEventParams();
   const ano = event.name.match(/20(\d{2})/)?.[1];
   return useQuery({
-    queryKey: ["email_campaigns_edicao", ano],
+    queryKey: ["email_campaigns_edicao", ano, params?.nome, params?.sigla],
     queryFn: async () => {
+      const marca = marcaDoEvento(params);
+      if (!marca) return [];
       const { data, error } = await supabase.from("email_campaigns").select("*").order("sent_at", { ascending: false, nullsFirst: false });
       if (error) throw error;
-      const doSummit = (data ?? []).filter((c) => DO_SUMMIT.test(c.name || c.subject || ""));
+      const doEvento = (data ?? []).filter((c) => marca.test(c.name || c.subject || ""));
       // Fica fora só o que diz claramente ser de outra edição ([SUM26], "Summit 2026"); sem ano no nome, conta.
-      return ano ? doSummit.filter((c) => { const e = edicaoNoNome(c.name || c.subject || ""); return !e || e === ano; }) : doSummit;
+      return ano ? doEvento.filter((c) => { const e = edicaoNoNome(c.name || c.subject || "", params); return !e || e === ano; }) : doEvento;
     },
   });
 }
@@ -255,8 +252,8 @@ const COLUNAS_EMAIL = ["Enviados", "Entregues", "Bounce", "Abertura", "Clique", 
 
 // Nome do e-mail para leitura: sem a tag [SUM27] e sem palavras em caixa alta (LOTE ZERO vira Lote zero, TEASER vira Teaser).
 // CUPOLA fica sempre em maiúsculas. O que já vem em minúsculas ou misto fica como está.
-function nomeDoEmail(bruto: string) {
-  const sem = bruto.replace(/^\[\s*sum\s*\d*\s*\]\s*[|:-]?\s*/i, "");
+function nomeDoEmail(bruto: string, p: ParametrosEvento | null) {
+  const sem = semTagDoEvento(bruto, p);
   const normal = sem.replace(/\p{L}{2,}/gu, (w) => (w.toUpperCase() === "CUPOLA" ? "CUPOLA" : w === w.toUpperCase() ? w.toLowerCase() : w));
   return normal.charAt(0).toUpperCase() + normal.slice(1);
 }
@@ -276,6 +273,7 @@ type LinhaEmail = Record<ChaveEmail, number> & { id: string; nome: string; data:
 const ULTIMOS = 10;
 
 function EmailCompareChart({ emails }: { emails: any[] }) {
+  const { params } = useEventParams();
   const todas = useMemo(
     () =>
       emails
@@ -285,7 +283,7 @@ function EmailCompareChart({ emails }: { emails: any[] }) {
           const env = Number(c.total_sent || 0) || ent;
           return {
             id: String(c.id),
-            nome: nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id)),
+            nome: nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id), params),
             data: c.sent_at ? new Date(c.sent_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "",
             quando: String(c.sent_at ?? ""),
             ent,
@@ -414,6 +412,7 @@ function EmailCompareChart({ emails }: { emails: any[] }) {
 }
 
 function EmailList({ data, isLoading, tickets, allTickets }: { data: any[]; isLoading: boolean; tickets: Ticket[]; allTickets: Ticket[] }) {
+  const { params } = useEventParams();
   const [todos, setTodos] = useState(false);
   const [soComVenda, setSoComVenda] = useState(false);
   const [recorte, setRecorte] = useState(PERIODO);
@@ -426,7 +425,7 @@ function EmailList({ data, isLoading, tickets, allTickets }: { data: any[]; isLo
   // Mesmo recorte da meta por canal: período do painel, evento todo ou um lote.
   const base = recorte === PERIODO ? tickets : recorte === EVENTO ? allTickets : allTickets.filter((t) => batchOf(t.ticket_type) === recorte);
   const attr = useEmailAttribution(data, base);
-  const nomeDe = (id: string) => nomeDoEmail(String(data.find((c) => String(c.rd_campaign_id) === id)?.name ?? id));
+  const nomeDe = (id: string) => nomeDoEmail(String(data.find((c) => String(c.rd_campaign_id) === id)?.name ?? id), params);
   const filtrados = soComVenda ? data.filter((c) => attr.porEmail.has(String(c.rd_campaign_id))) : data;
   const visiveis = todos ? filtrados : filtrados.slice(0, POR_PAGINA);
   const comSelo = [...attr.porEmail.values()].reduce((t, b) => t + b.ingressos, 0);
@@ -469,7 +468,7 @@ function EmailList({ data, isLoading, tickets, allTickets }: { data: any[]; isLo
           const ent = Number(c.total_delivered || 0);
           const env = Number(c.total_sent || 0);
           const aguardando = env > 0 && ent === 0;
-          const nome = nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id));
+          const nome = nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id), params);
           const valores: ReactNode[] = [
             int(env),
             aguardando ? <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">Aguardando<InfoTip title="Aguardando" text="Disparo recente: o RD Station ainda não mandou o relatório de entrega. Atualiza sozinho na próxima sincronização." /></span> : int(ent),
@@ -508,7 +507,7 @@ function EmailList({ data, isLoading, tickets, allTickets }: { data: any[]; isLo
       <EmailSalesSheet
         bucket={aberto}
         emailName={aberto ? nomeDe(aberto.emailId) : ""}
-        emails={data.map((c) => ({ id: String(c.rd_campaign_id), nome: nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id)) }))}
+        emails={data.map((c) => ({ id: String(c.rd_campaign_id), nome: nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id), params) }))}
         vendas={attr.vendas}
         onClose={() => setAberto(null)}
       />
@@ -540,12 +539,13 @@ function EmailsCard({ tickets, allTickets }: { tickets: Ticket[]; allTickets: Ti
 }
 
 function EmailTab({ emailCampaigns, foraDoEvento, goals, range, tickets, allTickets }: MarketingTabsProps & { foraDoEvento: number }) {
+  const { params } = useEventParams();
   const [sel, setSel] = useState<string[]>([]);
   const [a, setA] = useState<string | null>(null);
   const [b, setB] = useState<string | null>(null);
   const opcoes = useMemo(() => {
     const map = new Map<string, string>();
-    [...emailCampaigns].sort((x, y) => String(y.sent_at ?? "").localeCompare(String(x.sent_at ?? ""))).forEach((c) => c.rd_campaign_id && !map.has(c.rd_campaign_id) && map.set(c.rd_campaign_id, nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id))));
+    [...emailCampaigns].sort((x, y) => String(y.sent_at ?? "").localeCompare(String(x.sent_at ?? ""))).forEach((c) => c.rd_campaign_id && !map.has(c.rd_campaign_id) && map.set(c.rd_campaign_id, nomeDoEmail(String(c.name || c.subject || c.rd_campaign_id), params)));
     return Array.from(map.entries()).map(([campaign_id, campaign_name]) => ({ campaign_id, campaign_name }));
   }, [emailCampaigns]);
   const lista = sel.length ? emailCampaigns.filter((c) => sel.includes(c.rd_campaign_id)) : emailCampaigns;
@@ -835,11 +835,13 @@ let abaLembrada = "geral";
 
 // Marketing em abas, uma por sistema, sempre com a mesma ordem: números do topo, gráfico, detalhe.
 export function MarketingTabs(todasProps: MarketingTabsProps) {
-  const emails = useMemo(() => emailsDoEvento(todasProps.emailCampaigns), [todasProps.emailCampaigns]);
+  const { params } = useEventParams();
+  const marca = useMemo(() => marcaDoEvento(params), [params]);
+  const emails = useMemo(() => emailsDoEvento(todasProps.emailCampaigns, marca), [todasProps.emailCampaigns, marca]);
   // A conta de anúncios também tem campanhas de outros produtos (ex.: Reforma tributária). Com "Summit" no nome de alguma,
   // só essas contam, em todas as abas e no funil.
-  const ads = useMemo(() => campanhasDoEvento(todasProps.adMetrics), [todasProps.adMetrics]);
-  const adsAnteriores = useMemo(() => campanhasDoEvento(todasProps.previousAdMetrics), [todasProps.previousAdMetrics]);
+  const ads = useMemo(() => campanhasDoEvento(todasProps.adMetrics, marca), [todasProps.adMetrics, marca]);
+  const adsAnteriores = useMemo(() => campanhasDoEvento(todasProps.previousAdMetrics, marca), [todasProps.previousAdMetrics, marca]);
   const foraAds = new Set(todasProps.adMetrics.filter((a) => !ads.includes(a)).map((a) => a.campaign_id)).size;
   const props = { ...todasProps, emailCampaigns: emails, adMetrics: ads, previousAdMetrics: adsAnteriores, foraAds };
   const temGoogle = props.adMetrics.some((a) => a.source === "google_ads");

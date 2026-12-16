@@ -3,6 +3,7 @@
 // vem da tabela sponsorship_config. Os textos de sugestão abaixo são vocabulário genérico do português.
 
 import type { Json } from "@/integrations/supabase/types";
+import type { ParametrosEvento } from "@/lib/eventParams";
 
 export const norm = (s: unknown) =>
   String(s ?? "")
@@ -102,6 +103,8 @@ export interface SponsorshipDraft {
   crm_read: CrmReadInfo;
   deliverables: Deliverable[];
   copied_from_event_id: string | null;
+  // Como o evento aparece nos sistemas (produto de ingresso, sigla, nome). Vazio = padrão pelo nome do evento.
+  evento: Partial<ParametrosEvento>;
 }
 
 export const EMPTY_DRAFT: SponsorshipDraft = {
@@ -120,6 +123,7 @@ export const EMPTY_DRAFT: SponsorshipDraft = {
   crm_read: { read_at: null, labels: [] },
   deliverables: [],
   copied_from_event_id: null,
+  evento: {},
 };
 
 const asArray = <T,>(v: Json | undefined): T[] => (Array.isArray(v) ? (v as unknown as T[]) : []);
@@ -149,6 +153,8 @@ export function draftFromRow(row: Record<string, any> | null | undefined): Spons
     },
     deliverables: asArray<Deliverable>(row.deliverables),
     copied_from_event_id: row.copied_from_event_id ?? null,
+    // Guardado junto do mapeamento de campos (lido por administrador e visualizador).
+    evento: { ...(asObject<any>(row.field_mapping)._config?.evento ?? {}) },
   };
 }
 
@@ -167,7 +173,7 @@ export function rowFromDraft(eventId: string, d: SponsorshipDraft, userId: strin
     temperature_labels: d.temperature_labels as unknown as Json,
     quotas: d.quotas as unknown as Json,
     product_rules: d.product_rules as unknown as Json,
-    field_mapping: { ...d.field_mapping, _config: { product_code: d.product_code.trim() || null, read_at: d.crm_read.read_at, labels: d.crm_read.labels } } as unknown as Json,
+    field_mapping: { ...d.field_mapping, _config: { product_code: d.product_code.trim() || null, read_at: d.crm_read.read_at, labels: d.crm_read.labels, evento: d.evento ?? {} } } as unknown as Json,
     deliverables: d.deliverables as unknown as Json,
     copied_from_event_id: d.copied_from_event_id,
     updated_by: userId,
@@ -192,6 +198,7 @@ export function draftFromTemplate(source: SponsorshipDraft, sourceEventId: strin
     crm_read: { ...source.crm_read },
     deliverables: source.deliverables.map((d) => ({ ...d })),
     copied_from_event_id: sourceEventId,
+    evento: { ...(current.evento ?? {}), ...Object.fromEntries(Object.entries(source.evento ?? {}).filter(([k]) => !String((current.evento as any)?.[k] ?? "").trim())) },
   };
 }
 

@@ -9,7 +9,7 @@ import { traduzirErro } from "@/lib/mensagensErro";
 import type { EventRow } from "@/hooks/useEvent";
 
 // Comercial · ingressos faturados: funil do Pipedrive em que o comercial registra ingressos vendidos fora da Sympla.
-// Usa a mesma conta do Pipedrive do evento; os negócios ganhos com produto Ingressos Summit somam nas vendas.
+// Usa a mesma conta do Pipedrive do evento; os negócios ganhos com o produto de ingresso do evento somam nas vendas.
 export function InvoicedPipelineConfig({ event, open, onClose }: { event: EventRow | null; open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const eventId = event?.id ?? "";
@@ -50,7 +50,7 @@ export function InvoicedPipelineConfig({ event, open, onClose }: { event: EventR
         <DialogHeader>
           <DialogTitle>Comercial · ingressos faturados</DialogTitle>
           <DialogDescription>
-            Funil do Pipedrive com os ingressos vendidos fora da Sympla. Só os negócios ganhos com produto Ingressos Summit entram nas vendas, nos lotes e nos cupons.
+            Funil do Pipedrive com os ingressos vendidos fora da Sympla. Só os negócios ganhos com o produto de ingresso do evento (configurado em Sistemas) entram nas vendas, nos lotes e nos cupons.
           </DialogDescription>
         </DialogHeader>
         {dados.isLoading ? (

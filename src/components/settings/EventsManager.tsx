@@ -1,7 +1,7 @@
 import { traduzirErro } from "@/lib/mensagensErro";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, CalendarRange, Handshake, Pencil, Ticket, Users } from "lucide-react";
+import { CalendarPlus, CalendarRange, Handshake, Pencil, Plug, Ticket, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +21,7 @@ import { ADMIN_ROLE } from "@/lib/roles";
 import { ImportHistory, ImportPeopleDialog } from "@/components/settings/ImportPeople";
 import { accessOf, eventAccessActions, refreshEventAccess, useEventAccessMap } from "@/lib/eventAccess";
 import { isEventClosed, previousEventOf, useEvent, type EventRow } from "@/hooks/useEvent";
+import { EventSystemsConfig } from "@/components/settings/EventSystemsConfig";
 
 interface UserOption {
   id: string;
@@ -64,6 +65,7 @@ export function EventsManager({ users }: { users: UserOption[] }) {
   const [form, setForm] = useState<EventForm | null>(null);
   const [accessEvent, setAccessEvent] = useState<EventRow | null>(null);
   const [sponsorEvent, setSponsorEvent] = useState<EventRow | null>(null);
+  const [systemsEvent, setSystemsEvent] = useState<EventRow | null>(null);
   const [invoicedEvent, setInvoicedEvent] = useState<EventRow | null>(null);
   const [batchesEvent, setBatchesEvent] = useState<EventRow | null>(null);
   const [importEvent, setImportEvent] = useState<{ id: string; name: string; sympla_event_id: string | null } | null>(null);
@@ -167,8 +169,14 @@ export function EventsManager({ users }: { users: UserOption[] }) {
               <TableHead className="text-right">Lotes</TableHead>
               <TableHead className="text-right">
                 <span className="inline-flex items-center gap-1.5">
+                  Sistemas
+                  <InfoTip title="Sistemas" text="Como o evento aparece nas contas da Sympla, Pipedrive, RD Station, Meta e Google: nome, sigla e produto de ingresso. As contas são as mesmas para todos os eventos." />
+                </span>
+              </TableHead>
+              <TableHead className="text-right">
+                <span className="inline-flex items-center gap-1.5">
                   Comercial
-                  <InfoTip title="Comercial" text="Funil do Pipedrive com os ingressos faturados internamente. Os negócios ganhos com produto Ingressos Summit somam nas vendas do evento." />
+                  <InfoTip title="Comercial" text="Funil do Pipedrive com os ingressos faturados internamente. Os negócios ganhos com o produto de ingresso do evento (em Sistemas) somam nas vendas do evento." />
                 </span>
               </TableHead>
               <TableHead className="text-right">
@@ -203,6 +211,12 @@ export function EventsManager({ users }: { users: UserOption[] }) {
                 <TableCell className="text-right">
                   <Button variant="outline" size="sm" disabled={!e.id} onClick={() => setBatchesEvent(e)}>
                     <CalendarRange className="h-4 w-4" />
+                    Configurar
+                  </Button>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button variant="outline" size="sm" disabled={!e.id} onClick={() => setSystemsEvent(e)}>
+                    <Plug className="h-4 w-4" />
                     Configurar
                   </Button>
                 </TableCell>
@@ -326,6 +340,7 @@ export function EventsManager({ users }: { users: UserOption[] }) {
       <BatchesManager event={batchesEvent} open={!!batchesEvent} onClose={() => setBatchesEvent(null)} />
       <InvoicedPipelineConfig event={invoicedEvent} open={!!invoicedEvent} onClose={() => setInvoicedEvent(null)} />
       <SponsorshipConfig event={sponsorEvent} open={!!sponsorEvent} onClose={() => setSponsorEvent(null)} />
+      <EventSystemsConfig event={systemsEvent} open={!!systemsEvent} onClose={() => setSystemsEvent(null)} />
 
       <Dialog open={!!accessEvent} onOpenChange={(open) => !open && setAccessEvent(null)}>
         <DialogContent className="max-w-md rounded-[24px]">
