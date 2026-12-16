@@ -72,7 +72,8 @@ export default function Coupons() {
       let c: ParsedCoupon | null;
       const foraDaEquipe = t.source === "pipedrive" ? outsideTeamBySeller(t.seller ?? t.seller_name) : null;
       if (daImobi) {
-        c = { code: personBySeller(t.seller ?? t.seller_name)?.codes[0] ?? "IMOBI REPORT", discount: null, kind: "desconto", group: "parceiro" };
+        const cem = /^\s*(100|cem)\s*mais/i.test(String(t.seller ?? t.seller_name ?? ""));
+        c = { code: personBySeller(t.seller ?? t.seller_name)?.codes[0] ?? (cem ? "100MAIS" : "IMOBI REPORT"), discount: null, kind: "desconto", group: "parceiro" };
       } else if (foraDaEquipe) {
         // Faturado de quem está fora do ranking soma no cupom dela, na Equipe CUPOLA.
         c = { code: foraDaEquipe, discount: null, kind: "desconto", group: "equipe" };

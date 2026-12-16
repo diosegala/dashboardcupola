@@ -88,9 +88,9 @@ export function outsideTeamBySeller(seller: unknown): string | null {
 }
 
 // Imobi Report é canal de venda, não pessoa da equipe: IMOBI5 não pode cair na regra "nome + 5".
-// IMOBILIARIA… é outra coisa e fica de fora.
+// IMOBILIARIA… é outra coisa e fica de fora. 100MAIS (ou CEMMAIS) é campanha da Imobi e segue a mesma regra.
 export function cupomImobi(code: string | null | undefined): boolean {
-  return /^IMOBI(?!L)/.test(normalizeCode((code ?? "").replace(/^.*\s-\s/, "")));
+  return /^(IMOBI(?!L)|100MAIS|CEMMAIS)/.test(normalizeCode((code ?? "").replace(/^.*\s-\s/, "")));
 }
 
 export interface ParsedCoupon {

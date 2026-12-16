@@ -1,7 +1,7 @@
 import type { Ticket } from "@/hooks/useCommercialMetrics";
 import { cupomImobi, normalizeCode, parseCoupon, personBySeller } from "@/lib/coupons";
 import { chave } from "@/lib/invoicedTickets";
-import { canalDoNegocio } from "@/lib/channelDeals";
+import { canalDoNegocio, negociosDoCanal } from "@/lib/channelDeals";
 
 // Canais do planejamento, na ordem do card. "Sem canal identificado" fica fora das metas.
 export const CANAIS = [
@@ -76,8 +76,8 @@ function canalDoLink(source: string, medium: string): string | null {
   if (!source && !medium) return null;
   if (/bdr/.test(ambos) || cupomBello(source)) return "BDR";
   if (medium === "timecupola") return "Equipe CUPOLA";
-  // "imobi" no começo da palavra: conexaoimobi e imobiliaria são outras empresas.
-  if (/(^|[^a-z])imobi(?!l)/.test(ambos)) return "Imobi Report";
+  // "imobi" no começo da palavra: conexaoimobi e imobiliaria são outras empresas. 100mais é campanha da Imobi.
+  if (/(^|[^a-z])imobi(?!l)/.test(ambos) || /(^|[^a-z0-9])(100|cem)[-_\s]?mais/.test(ambos)) return "Imobi Report";
   if (/patrocin/.test(ambos)) return "Patrocinadores";
   // O source é o nome do parceiro: não pode ser lido como anúncio ou rede social. Decide o cupom e, sem dono, a parceria.
   if (linkDeParceria(medium)) return null;
@@ -104,6 +104,45 @@ export function canalDe(t: Ticket): string {
   }
   if (linkDeParceria(texto(t.utm_medium))) return "Atendimento Educação";
   return SEM_CANAL;
+}
+
+// O que compõe cada canal que junta mais de uma fonte: texto do "i" no card Vendas por canal.
+// SEMPRE que uma regra acima (canalDoLink, canalDe, cupomImobi, canalDoNegocio) ganhar uma fonte nova, atualize aqui.
+// Negócios institucionais entram sozinhos, pela lista NEGOCIOS_INSTITUCIONAIS.
+const FONTES_DO_CANAL: Record<string, string[]> = {
+  BDR: [
+    "Faturados no Pipedrive com a Letícia Bello como vendedora",
+    "Links com \"bdr\" na UTM",
+    "Cupons da Letícia Bello (LETICIAC5, LETICIA10…), menos LETICIAA5",
+  ],
+  "Anúncios": ["Links de Meta/Facebook e Google Ads (UTM com meta, facebook, fb, google, ads, cpc ou paid)"],
+  "Equipe CUPOLA": [
+    "Faturados no Pipedrive das demais pessoas da equipe",
+    "Links com medium \"timecupola\"",
+    "Cupons nominais da equipe (nome + 5, ex.: EMILLYN5)",
+  ],
+  "Imobi Report": [
+    "Cupons da Imobi (IMOBI5, IMOBI10, IMOBIREPORT…)",
+    "Cupons da campanha 100MAIS (100MAIS, 100MAIS15…)",
+    "Links com \"imobi\" ou \"100mais\" na UTM",
+    "Faturados no Pipedrive com Imobi ou 100 Mais como vendedor",
+  ],
+  "E-mail marketing": ["Links do RD Station ou de e-mail (UTM com rd, rdstation ou email)"],
+  Patrocinadores: [
+    "Links com \"patrocin\" na UTM",
+    "Cupons com o nome de uma empresa que fechou patrocínio (ex.: MAXIMIZA40)",
+  ],
+  "Redes sociais": ["Links de Instagram, WhatsApp e LinkedIn (fora o Instagram do Rodrigo)"],
+  "Atendimento Educação": [
+    "Links de parceria com medium \"isabelle\" (sem cupom da equipe nem de patrocinador)",
+    "Cupom VALEDOMINHO",
+  ],
+};
+
+// Texto do "i" do canal, uma fonte por linha; null quando o canal não tem fontes listadas (fica sem "i").
+export function fontesDoCanal(canal: string): string | null {
+  const fontes = [...(FONTES_DO_CANAL[canal] ?? []), ...negociosDoCanal(canal).map((n) => `Faturado institucional: ${n}`)];
+  return fontes.length ? fontes.map((f) => `• ${f}`).join("\n") : null;
 }
 
 // Ingressos e valor por canal: canais fixos, canais cadastrados nas metas e sem canal ao final.
