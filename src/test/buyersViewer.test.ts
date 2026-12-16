@@ -34,3 +34,20 @@ describe("compradores pela leitura do visualizador", () => {
     expect(maskCpf("#abc")).toBe("—");
   });
 });
+
+describe("lista de quem comprou", () => {
+  it("edição anterior é a do mesmo nome-base, mesmo com outro evento no meio", async () => {
+    const { edicaoAnterior } = await import("@/lib/buyers");
+    const eventos = [ev("summit-2026", "2026-05-01"), ev("imersao-2026", "2026-09-01"), ev("summit-2027", "2027-05-01")];
+    expect(edicaoAnterior(eventos, "summit-2027")?.slug).toBe("summit-2026");
+    expect(edicaoAnterior(eventos, "summit-2026")).toBeNull();
+  });
+
+  it("só pedido aprovado conta como compra", async () => {
+    const { comprouEvento } = await import("@/lib/buyers");
+    const pendente = { ...linha("3", "Rui Lima", "#e3", null), participant_data: { ...linha("3", "Rui Lima", "#e3", null).participant_data, order_status: "P" } };
+    const { people } = buildBuyers([{ event: ev("a-2027", "2027-05-01"), rows: [linha("1", "Ana Souza", "#e1", null), pendente] as any }]);
+    const nomes = people.filter((p) => comprouEvento(p, "a-2027")).map((p) => p.name);
+    expect(nomes).toEqual(["Ana Souza"]);
+  });
+});

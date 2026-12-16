@@ -361,3 +361,26 @@ export function matchNextEvent(name: string, compras: { name: string; coupon: st
   }
   return melhor ? { comprou: true, coupon: melhor.coupon } : { comprou: false, coupon: null };
 }
+
+// Comprou o evento: tem pedido aprovado nele (pendente, cancelado ou recusado não conta).
+const APROVADOS = new Set(["APPROVED", "A"]);
+export function comprouEvento(p: Person, slug: string): boolean {
+  const e = p.events[slug];
+  return !!e && (e.statuses.size === 0 || Array.from(e.statuses).some((s) => APROVADOS.has(s)));
+}
+
+// Edição anterior do evento (ex.: Summit 2026 para o Summit 2027): o último evento antes dele com o mesmo nome-base
+// no endereço; sem nenhum assim, o último evento anterior.
+export function edicaoAnterior(eventos: EventRef[], slug: string): EventRef | null {
+  const atual = eventos.find((e) => e.slug === slug);
+  if (!atual) return null;
+  const base = (s: string) => s.replace(/-?\d{4}$/, "");
+  const antes = eventos.filter((e) => e.endDate < atual.endDate).sort((a, b) => b.endDate.localeCompare(a.endDate));
+  return antes.find((e) => base(e.slug) === base(slug)) ?? antes[0] ?? null;
+}
+
+// Empresa (nome) que esteve no evento: para marcar as vendas faturadas, que entram como uma linha por empresa.
+export function empresasDoEvento(companies: Company[], slug: string): Set<string> {
+  return new Set(companies.filter((c) => c.events[slug]).map((c) => normCompany(c.name)).filter(Boolean) as string[]);
+}
+export const chaveEmpresa = (nome: unknown) => normCompany(nome);
