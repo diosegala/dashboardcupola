@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { splitTickets, type Ticket } from "@/hooks/useCommercialMetrics";
 import { canalDe } from "@/lib/salesChannel";
-import { formatPhone, normName, type Person } from "@/lib/buyers";
+import { formatPhone, normName, visibleContact, type Person } from "@/lib/buyers";
 import { groupByPurchase, linkSales, summarizeEmailSales, type Decision, type EmailSale, type EmailSalesBucket, type LinkWarning } from "@/lib/emailAttribution";
 import { cn } from "@/lib/utils";
 
@@ -214,8 +214,8 @@ export function EmailSalesSheet({
           {pessoa && (
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-sm">
               <dt className="text-muted-foreground">Empresa</dt><dd>{pessoa.companies[0] ?? "—"}</dd>
-              <dt className="text-muted-foreground">E-mail</dt><dd className="break-all">{pessoa.emails[0] ?? "—"}</dd>
-              <dt className="text-muted-foreground">Telefone</dt><dd className="tabular-nums">{pessoa.phones[0] ? formatPhone(pessoa.phones[0]) : "—"}</dd>
+              <dt className="text-muted-foreground">E-mail</dt><dd className="break-all">{visibleContact(pessoa.emails[0]) ?? "—"}</dd>
+              <dt className="text-muted-foreground">Telefone</dt><dd className="tabular-nums">{visibleContact(pessoa.phones[0]) ? formatPhone(pessoa.phones[0]) : "—"}</dd>
               <dt className="text-muted-foreground">Participou</dt>
               <dd className="flex flex-wrap gap-1">
                 {Object.values(pessoa.events).sort((a, b) => a.event.endDate.localeCompare(b.event.endDate)).map((e) => (

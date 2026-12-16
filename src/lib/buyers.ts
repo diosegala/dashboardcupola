@@ -72,6 +72,8 @@ const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
 
 // Contatos que começam com "#" são chaves secretas vindas do banco (lista da equipe): já estão normalizados.
 const isKey = (v: unknown) => String(v ?? "").startsWith("#");
+// Contato que a tela pode mostrar: a chave secreta (visualizador e equipe) nunca aparece.
+export const visibleContact = (v: string | null | undefined) => (v && !isKey(v) ? v : null);
 
 export function normEmail(e: unknown): string | null {
   if (isKey(e)) return String(e);
@@ -97,6 +99,8 @@ function normCompany(c: unknown): string | null {
 }
 
 function splitDoc(doc: unknown): { cpf: string | null; cnpj: string | null } {
+  // CPF como chave secreta (leitura do visualizador): serve para juntar a mesma pessoa, sem mostrar o número.
+  if (isKey(doc)) return { cpf: String(doc), cnpj: null };
   const d = digits(doc);
   if (d.length === 11) return { cpf: d, cnpj: null };
   if (d.length === 14) return { cpf: null, cnpj: d };
@@ -305,7 +309,7 @@ export function pendingOrders(rows: DetailRow[]) {
 }
 
 export function maskCpf(cpf: string | null) {
-  return cpf ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : "—";
+  return cpf && !isKey(cpf) ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : "—";
 }
 
 export function formatPhone(p: string) {
