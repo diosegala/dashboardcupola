@@ -1,7 +1,8 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -27,7 +28,13 @@ const Logs = lazy(() => import("./pages/Logs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Dados ficam válidos por 5 minutos: trocar de tela ou de aba do navegador não baixa tudo de novo.
+// Leitura que falhou mesmo depois das novas tentativas: avisa em qualquer tela, para ninguém tomar número incompleto
+// como real. Um aviso só por vez.
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: () =>
+      toast.error("Não foi possível carregar parte dos dados. Os números desta tela podem estar incompletos: atualize a página.", { id: "leitura-falhou", duration: 15000 }),
+  }),
   defaultOptions: {
     queries: { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false },
   },

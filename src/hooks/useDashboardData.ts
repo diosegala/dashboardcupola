@@ -33,13 +33,10 @@ export function useTicketSales(range: DateRange) {
   return useQuery({
     queryKey: ["ticket_sales", fmt(range.from), fmt(range.to)],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ticket_sales")
-        .select("*")
-        .gte("sold_at", range.from.toISOString())
-        .lte("sold_at", range.to.toISOString());
-      if (error) throw error;
-      return withSaleDate(data ?? []);
+      const data = await fetchAllPages((from, to) =>
+        supabase.from("ticket_sales").select("*").gte("sold_at", range.from.toISOString()).lte("sold_at", range.to.toISOString()).order("id").range(from, to) as any,
+      { throwOnError: true });
+      return withSaleDate(data);
     },
   });
 }
@@ -48,13 +45,9 @@ export function useDeals(range: DateRange) {
   return useQuery({
     queryKey: ["deals", fmt(range.from), fmt(range.to)],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("deals")
-        .select("*")
-        .gte("created_at_source", range.from.toISOString())
-        .lte("created_at_source", range.to.toISOString());
-      if (error) throw error;
-      return data ?? [];
+      return fetchAllPages((from, to) =>
+        supabase.from("deals").select("*").gte("created_at_source", range.from.toISOString()).lte("created_at_source", range.to.toISOString()).order("id").range(from, to) as any,
+      { throwOnError: true });
     },
   });
 }
@@ -63,13 +56,10 @@ export function useAdMetrics(range: DateRange) {
   return useQuery({
     queryKey: ["ad_metrics", fmt(range.from), fmt(range.to)],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ad_metrics")
-        .select("*")
-        .gte("date", fmt(range.from))
-        .lte("date", fmt(range.to));
-      if (error) throw error;
-      return data ?? [];
+      // Lê todas as linhas do período, em páginas (o banco entrega no máximo 1000 por leitura).
+      return fetchAllPages((from, to) =>
+        supabase.from("ad_metrics").select("*").gte("date", fmt(range.from)).lte("date", fmt(range.to)).order("id").range(from, to) as any,
+      { throwOnError: true });
     },
   });
 }
@@ -78,13 +68,9 @@ export function useEmailCampaigns(range: DateRange) {
   return useQuery({
     queryKey: ["email_campaigns", fmt(range.from), fmt(range.to)],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("email_campaigns")
-        .select("*")
-        .gte("sent_at", range.from.toISOString())
-        .lte("sent_at", range.to.toISOString());
-      if (error) throw error;
-      return data ?? [];
+      return fetchAllPages((from, to) =>
+        supabase.from("email_campaigns").select("*").gte("sent_at", range.from.toISOString()).lte("sent_at", range.to.toISOString()).order("id").range(from, to) as any,
+      { throwOnError: true });
     },
   });
 }
@@ -93,14 +79,9 @@ export function useSiteAnalytics(range: DateRange) {
   return useQuery({
     queryKey: ["site_analytics", fmt(range.from), fmt(range.to)],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("site_analytics")
-        .select("*")
-        .gte("date", fmt(range.from))
-        .lte("date", fmt(range.to))
-        .order("date", { ascending: true });
-      if (error) throw error;
-      return data ?? [];
+      return fetchAllPages((from, to) =>
+        supabase.from("site_analytics").select("*").gte("date", fmt(range.from)).lte("date", fmt(range.to)).order("date", { ascending: true }).order("id").range(from, to) as any,
+      { throwOnError: true });
     },
   });
 }
@@ -224,9 +205,9 @@ async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
   const porTitulo = funis.length && account
     ? fetchAllPages((from, to) =>
         supabase.from("deals").select(DEAL_COLUMNS).eq("crm_account", account).in("pipeline_pd_id", funis)
-          .in("status", ["won", "open"]).eq("is_deleted", false).or(`title.ilike.%ingress%,title.ilike.%[${params.sigla}]%`).order("id").range(from, to) as any)
+          .in("status", ["won", "open"]).eq("is_deleted", false).or(`title.ilike.%ingress%,title.ilike.%[${params.sigla}]%`).order("id").range(from, to) as any, { throwOnError: true })
     : Promise.resolve([] as any[]);
-  const { data: produtos } = await daConta(supabase.from("crm_products").select("pd_id, name").eq("kind", "product"));
+  const produtos = await fetchAllPages((from, to) => daConta(supabase.from("crm_products").select("pd_id, name").eq("kind", "product")).order("id").range(from, to) as any, { throwOnError: true });
   const ids = (produtos ?? []).filter((p) => isTicketProduct(p.name, params)).map((p) => p.pd_id);
   let linhas: any[] = [];
   try {
@@ -236,8 +217,8 @@ async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
             .eq("is_enabled", true).in("product_pd_id", ids).order("id").range(from, to) as any,
         { throwOnError: true })
       : [];
-  } catch {
-    return null;
+  } catch (err) {
+    throw err;
   }
   const negocios = new Map<string, any>();
   const dealIds = [...new Set(linhas.map((l) => l.deal_id))];
@@ -246,7 +227,8 @@ async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
   const respostas = await Promise.all(
     grupos.map((g) => supabase.from("deals").select(DEAL_COLUMNS).in("id", g).in("status", ["won", "open"]).eq("is_deleted", false)),
   );
-  if (respostas.some((r) => r.error)) return null;
+  const falha = respostas.find((r) => r.error);
+  if (falha) throw falha.error;
   respostas.forEach((r) => (r.data ?? []).forEach((d) => negocios.set(d.id, d)));
   (await porTitulo).forEach((d: any) => negocios.has(d.id) || negocios.set(d.id, d));
   return { deals: [...negocios.values()].filter(doEvento), linhas, account, funis, params };
@@ -262,7 +244,7 @@ async function fetchSponsorCompanies(symplaEventId: string): Promise<string[]> {
   if (!account || !funis.length) return [];
   const ganhos = await fetchAllPages((from, to) =>
     supabase.from("deals").select("id, org_name, title").eq("crm_account", account).in("pipeline_pd_id", funis)
-      .eq("status", "won").eq("is_deleted", false).order("id").range(from, to) as any);
+      .eq("status", "won").eq("is_deleted", false).order("id").range(from, to) as any, { throwOnError: true });
   return [...new Set((ganhos as any[]).map((d) => d.org_name || parseDealTitle(d.title).empresa).filter(Boolean))] as string[];
 }
 
@@ -284,8 +266,9 @@ export function useAllTimeTicketSales(eventId: string) {
     enabled: !!eventId,
     queryFn: async () => {
       // CRM e Sympla são lidos ao mesmo tempo.
-      const crm = fetchInvoicedRaw(eventId).catch(() => null);
-      const patrocinadores = fetchSponsorCompanies(eventId).catch(() => [] as string[]);
+      // Falha ao ler o CRM não vira "sem faturados": a leitura toda falha e é tentada de novo (e a tela avisa).
+      const crm = fetchInvoicedRaw(eventId);
+      const patrocinadores = fetchSponsorCompanies(eventId);
       // Colunas de pagamento e origem só existem depois do SQL novo; sem elas, busca as básicas.
       let sympla: any[];
       try {
@@ -352,13 +335,9 @@ export function useGa4Events(range: DateRange) {
   return useQuery({
     queryKey: ["ga4_events", fmt(range.from), fmt(range.to)],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ga4_events")
-        .select("*")
-        .gte("date", fmt(range.from))
-        .lte("date", fmt(range.to));
-      if (error) throw error;
-      return data ?? [];
+      return fetchAllPages((from, to) =>
+        supabase.from("ga4_events").select("*").gte("date", fmt(range.from)).lte("date", fmt(range.to)).order("id").range(from, to) as any,
+      { throwOnError: true });
     },
   });
 }

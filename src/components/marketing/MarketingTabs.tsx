@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEvent } from "@/hooks/useEvent";
+import { fetchAllPages } from "@/lib/fetchPages";
 import { useEventParams } from "@/hooks/useEventParams";
 import { edicaoNoNome, marcaDoEvento, semTagDoEvento, type ParametrosEvento } from "@/lib/eventParams";
 import { Button } from "@/components/ui/button";
@@ -164,8 +165,20 @@ function Overview({ adMetrics, emailCampaigns, tickets, goals, range }: Marketin
 // ---------- Mídia paga (Meta Ads e Google Ads usam o mesmo desenho) ----------
 // O que é do evento, em anúncios e e-mails: o nome e a sigla configurados no evento (Summit: "summit", "[sum]",
 // "[sum27]", "sum27" e variações, sem diferença de maiúsculas). Sem parâmetros no evento, nada entra.
-function campanhasDoEvento(linhas: any[], marca: RegExp | null) {
-  return marca ? linhas.filter((a) => marca.test(a.campaign_name || "")) : [];
+// Recorte do evento: nome com a marca do evento, sem dizer que é de outra edição ([SUM26] fica fora do Summit 2027)
+// e, quando há janela, só o que aconteceu entre o fim do evento anterior e o fim deste (a mesma regra dos faturados).
+export interface RecorteEvento { marca: RegExp | null; params: ParametrosEvento | null; ano: string | null; inicio: string | null; fim: string | null }
+function noRecorte(nome: string, dia: string | null | undefined, r: RecorteEvento) {
+  if (!r.marca || !r.marca.test(nome)) return false;
+  const ed = edicaoNoNome(nome, r.params);
+  if (r.ano && ed && ed !== r.ano) return false;
+  const d = String(dia ?? "").slice(0, 10);
+  if (d && r.inicio && d <= r.inicio) return false;
+  if (d && r.fim && d > r.fim) return false;
+  return true;
+}
+function campanhasDoEvento(linhas: any[], r: RecorteEvento) {
+  return linhas.filter((a) => noRecorte(a.campaign_name || "", a.date, r));
 }
 
 function AdsTab({ fonte, adMetrics, previousAdMetrics, goals, range, foraAds = 0 }: MarketingTabsProps & { fonte: "meta" | "google_ads"; foraAds?: number }) {
@@ -223,8 +236,8 @@ function AdsTab({ fonte, adMetrics, previousAdMetrics, goals, range, foraAds = 0
 
 // ---------- E-mail (RD Station) ----------
 // A conta do RD Station tem e-mails de outros produtos da CUPOLA: só os do evento contam (aqui e no Funil de KPIs).
-function emailsDoEvento(todos: any[], marca: RegExp | null) {
-  return marca ? todos.filter((c) => marca.test(c.name || c.subject || "")) : [];
+function emailsDoEvento(todos: any[], r: RecorteEvento) {
+  return todos.filter((c) => noRecorte(c.name || c.subject || "", c.sent_at, r));
 }
 
 // Todos os e-mails da edição, do mais recente para o mais antigo, sem depender do período do painel:
@@ -238,8 +251,10 @@ function useEmailsDaEdicao() {
     queryFn: async () => {
       const marca = marcaDoEvento(params);
       if (!marca) return [];
-      const { data, error } = await supabase.from("email_campaigns").select("*").order("sent_at", { ascending: false, nullsFirst: false });
-      if (error) throw error;
+      // Todos os e-mails da conta, em páginas (o banco entrega no máximo 1000 por leitura).
+      const data = await fetchAllPages((from, to) =>
+        supabase.from("email_campaigns").select("*").order("sent_at", { ascending: false, nullsFirst: false }).order("id").range(from, to) as any,
+      { throwOnError: true }) as any[];
       const doEvento = (data ?? []).filter((c) => marca.test(c.name || c.subject || ""));
       // Fica fora só o que diz claramente ser de outra edição ([SUM26], "Summit 2026"); sem ano no nome, conta.
       return ano ? doEvento.filter((c) => { const e = edicaoNoNome(c.name || c.subject || "", params); return !e || e === ano; }) : doEvento;
@@ -836,12 +851,21 @@ let abaLembrada = "geral";
 // Marketing em abas, uma por sistema, sempre com a mesma ordem: números do topo, gráfico, detalhe.
 export function MarketingTabs(todasProps: MarketingTabsProps) {
   const { params } = useEventParams();
-  const marca = useMemo(() => marcaDoEvento(params), [params]);
-  const emails = useMemo(() => emailsDoEvento(todasProps.emailCampaigns, marca), [todasProps.emailCampaigns, marca]);
-  // A conta de anúncios também tem campanhas de outros produtos (ex.: Reforma tributária). Com "Summit" no nome de alguma,
-  // só essas contam, em todas as abas e no funil.
-  const ads = useMemo(() => campanhasDoEvento(todasProps.adMetrics, marca), [todasProps.adMetrics, marca]);
-  const adsAnteriores = useMemo(() => campanhasDoEvento(todasProps.previousAdMetrics, marca), [todasProps.previousAdMetrics, marca]);
+  const { event, allEvents } = useEvent();
+  // As contas de anúncios e de e-mail têm outros produtos da CUPOLA e as outras edições: só o recorte do evento conta,
+  // em todas as abas e no funil. A comparação usa o recorte da edição anterior (já guardada por evento).
+  const recortes = useMemo(() => {
+    const marca = marcaDoEvento(params);
+    const anoDe = (nome?: string) => nome?.match(/20(\d{2})/)?.[1] ?? null;
+    const anterior = allEvents.find((e) => e.slug === event.previous_event_slug);
+    return {
+      atual: { marca, params, ano: anoDe(event.name), inicio: anterior?.end_date ?? null, fim: event.end_date ?? null },
+      anterior: { marca, params, ano: anoDe(anterior?.name), inicio: null, fim: null },
+    };
+  }, [params, event, allEvents]);
+  const emails = useMemo(() => emailsDoEvento(todasProps.emailCampaigns, recortes.atual), [todasProps.emailCampaigns, recortes]);
+  const ads = useMemo(() => campanhasDoEvento(todasProps.adMetrics, recortes.atual), [todasProps.adMetrics, recortes]);
+  const adsAnteriores = useMemo(() => campanhasDoEvento(todasProps.previousAdMetrics, recortes.anterior), [todasProps.previousAdMetrics, recortes]);
   const foraAds = new Set(todasProps.adMetrics.filter((a) => !ads.includes(a)).map((a) => a.campaign_id)).size;
   const props = { ...todasProps, emailCampaigns: emails, adMetrics: ads, previousAdMetrics: adsAnteriores, foraAds };
   const temGoogle = props.adMetrics.some((a) => a.source === "google_ads");

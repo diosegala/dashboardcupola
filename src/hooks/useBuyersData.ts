@@ -9,7 +9,7 @@ import { fetchAllPages } from "@/lib/fetchPages";
 // Lê uma consulta em páginas de 1000 linhas.
 // Várias páginas ao mesmo tempo (fetchAllPages).
 function paginado(consulta: (from: number) => PromiseLike<{ data: any[] | null; error: unknown }>) {
-  return fetchAllPages((from) => consulta(from));
+  return fetchAllPages((from) => consulta(from), { throwOnError: true });
 }
 
 // Cupom de cada ingresso do evento: das vendas atuais e das guardadas na base própria.
