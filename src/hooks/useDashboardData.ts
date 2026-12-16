@@ -8,6 +8,7 @@ import { withBatchByDate } from "@/lib/batches";
 import { batchCalendar } from "@/lib/batchCalendar";
 import { batchCalendarVersion } from "@/hooks/useEventBatches";
 import { fetchAllPages } from "@/lib/fetchPages";
+import { useAuth } from "@/hooks/useAuth";
 
 export interface DateRange {
   from: Date;
@@ -292,12 +293,19 @@ export function useAllTimeTicketSales(eventId: string) {
 }
 
 // Pedidos da Sympla sem ingresso gravado (pendentes, cancelados, não pagos), para o aviso de vendas aguardando
-// pagamento. A tabela é só de administradores: para a equipe volta vazio e o aviso não aparece.
+// pagamento. A tabela é só de administradores; o visualizador lê pela função get_pending_orders (sem contatos).
+// Para a equipe volta vazio e o aviso não aparece.
 export function useSymplaOrdersWithoutTickets(eventId: string) {
+  const { isAdmin } = useAuth();
   return useQuery({
-    queryKey: ["sympla_orders_without_tickets", eventId],
+    queryKey: ["sympla_orders_without_tickets", isAdmin ? "admin" : "leitura", eventId],
     enabled: !!eventId,
     queryFn: async () => {
+      if (!isAdmin) {
+        const { data, error } = await (supabase as any).rpc("get_pending_orders", { p_event_id: eventId });
+        if (error) return [] as { order_data: any }[];
+        return (data ?? []) as { order_data: any }[];
+      }
       const { data, error } = await supabase
         .from("ticket_sales_details" as any)
         .select("order_data")

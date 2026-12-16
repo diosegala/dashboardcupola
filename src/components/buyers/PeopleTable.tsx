@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Chip } from "@/components/Chip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseCoupon } from "@/lib/coupons";
-import { formatPhone, type EventRef, type Person } from "@/lib/buyers";
+import { formatPhone, visibleContact, type EventRef, type Person } from "@/lib/buyers";
 import { cn } from "@/lib/utils";
 
 const int = (n: number) => n.toLocaleString("pt-BR");
@@ -267,12 +267,12 @@ export function PeopleTable({ people, eventos, eventSlug, restrito = false, esco
                       {p.companies[0] ?? "—"}
                     </TableCell>
                     {!restrito && (
-                      <TableCell className="max-w-[210px] truncate text-foreground/80" title={p.emails.join(", ")}>
-                        {p.emails[0] ?? "—"}
+                      <TableCell className="max-w-[210px] truncate text-foreground/80" title={p.emails.map(visibleContact).filter(Boolean).join(", ")}>
+                        {visibleContact(p.emails[0]) ?? "—"}
                       </TableCell>
                     )}
                     {!restrito && (
-                      <TableCell className="whitespace-nowrap tabular-nums text-foreground/80">{p.phones[0] ? formatPhone(p.phones[0]) : "—"}</TableCell>
+                      <TableCell className="whitespace-nowrap tabular-nums text-foreground/80">{visibleContact(p.phones[0]) ? formatPhone(p.phones[0]) : "—"}</TableCell>
                     )}
                     <TableCell>
                       <span className="flex max-w-[280px] flex-wrap gap-1">

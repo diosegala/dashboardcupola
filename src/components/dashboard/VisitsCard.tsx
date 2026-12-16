@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { InfoTip } from "@/components/InfoTip";
 import { useEvent } from "@/hooks/useEvent";
+import { useAuth } from "@/hooks/useAuth";
 import { splitTickets, type Ticket } from "@/hooks/useCommercialMetrics";
 import { montarQuadroVisitas, origemDaVisita, NAO_INFORMADO, type CampoFormulario, type GrupoFinalidade } from "@/lib/visitBoard";
 import { ABRIR_EXTRATO_VISITAS } from "@/components/buyers/SalesStatement";
@@ -28,6 +29,7 @@ function dica(g: GrupoFinalidade): string {
 // Quantas visitas, de onde vieram (avulsa ou combo), a finalidade escolhida e quem comprou visita avulsa.
 export function VisitsCard({ tickets, className }: { tickets: Ticket[]; className?: string }) {
   const { event } = useEvent();
+  const { isAdmin } = useAuth();
   const pedidosDeVisita = useMemo(() => {
     const { paying, visits } = splitTickets(tickets);
     return [...visits, ...paying]
@@ -37,17 +39,21 @@ export function VisitsCard({ tickets, className }: { tickets: Ticket[]; classNam
   }, [tickets]);
   // Formulário só dos pedidos com visita (nome da pergunta e resposta), em blocos para não estourar a URL.
   const formularios = useQuery({
-    queryKey: ["formularios-visitas", event.slug, pedidosDeVisita.join(",")],
+    queryKey: ["formularios-visitas", isAdmin ? "admin" : "leitura", event.slug, pedidosDeVisita.join(",")],
     enabled: pedidosDeVisita.length > 0,
     staleTime: 60 * 1000,
     queryFn: async () => {
       const mapa = new Map<string, CampoFormulario[]>();
       for (let i = 0; i < pedidosDeVisita.length; i += 100) {
-        const { data, error } = await (supabase as any)
-          .from("ticket_sales_details")
-          .select("sympla_order_id, form:participant_data->custom_form")
-          .in("sympla_order_id", pedidosDeVisita.slice(i, i + 100));
-        if (error) throw error;
+        const bloco = pedidosDeVisita.slice(i, i + 100);
+        // Administrador lê a tabela; visualizador lê pela função, só as respostas (sem campos de contato).
+        const { data, error } = isAdmin
+          ? await (supabase as any).from("ticket_sales_details").select("sympla_order_id, form:participant_data->custom_form").in("sympla_order_id", bloco)
+          : await (supabase as any).rpc("get_visit_forms", { p_order_ids: bloco }).then((r: any) => ({ ...r, data: (r.data ?? []).map((x: any) => ({ sympla_order_id: x.sympla_order_id, form: x.custom_form })) }));
+        if (error) {
+          if (isAdmin) throw error;
+          return mapa; // função ainda não disponível: segue como antes, sem as respostas
+        }
         ((data ?? []) as any[]).forEach((r) => mapa.set(String(r.sympla_order_id), Array.isArray(r.form) ? r.form : []));
       }
       return mapa;

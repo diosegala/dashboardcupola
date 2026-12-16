@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useEvent, type EventRow } from "@/hooks/useEvent";
-import { buildBuyers, eventRef, type DetailRow } from "@/lib/buyers";
+import { buildBuyers, eventRef, type DetailRow, type EventRef } from "@/lib/buyers";
 import { fetchAllPages } from "@/lib/fetchPages";
 
 // Lê uma consulta em páginas de 1000 linhas.
@@ -68,18 +68,37 @@ async function loadEventRows(e: EventRow): Promise<DetailRow[]> {
   return Array.from(map.values()).map((r) => ({ ...r, coupon: cupons.get(String(r.sympla_order_id)) ?? null }));
 }
 
-// Pessoas e empresas da tela Compradores (só administradores), com o evento selecionado e os anteriores.
-// Usado também pelo detalhe do comprador na aba de e-mails, com a mesma consulta e as mesmas permissões.
+// Visualizador: o banco guarda os dados completos dos participantes só para administradores. A leitura vem das
+// funções get_buyer_events e get_buyer_rows (as mesmas da equipe de vendas), com o evento selecionado e todos os
+// anteriores, e-mail e telefone como chaves (dá para juntar a mesma pessoa entre eventos, sem mostrar o contato).
+export async function loadViewerBuyers(slug: string): Promise<{ event: EventRef; rows: DetailRow[] }[]> {
+  const { data: evs, error } = await supabase.rpc("get_buyer_events" as any, { p_slug: slug });
+  if (error) throw error;
+  const lista = (evs ?? []) as { slug: string; name: string; end_date: string }[];
+  return Promise.all(
+    lista.map(async (e) => ({
+      event: eventRef(e),
+      // A função devolve no máximo 1000 linhas por chamada: lê em páginas.
+      rows: (await fetchAllPages((from, to) => supabase.rpc("get_buyer_rows" as any, { p_slug: e.slug }).order("sympla_order_id").range(from, to), { throwOnError: true })) as DetailRow[],
+    })),
+  );
+}
+
+// Pessoas e empresas da tela Compradores (administrador e visualizador), com o evento selecionado e os anteriores.
+// Usado também pelo detalhe do comprador na aba de e-mails.
 export function useBuyersData() {
-  const { canViewAll: isAdmin } = useAuth();
+  const { isAdmin, canViewAll } = useAuth();
   const { events, event } = useEvent();
   // Referência é o evento selecionado: entram ele e os eventos anteriores (para saber quem já veio antes).
   const relevantes = useMemo(() => events.filter((e) => e.slug === event.slug || e.end_date < event.end_date), [events, event]);
   const dados = useQuery({
-    queryKey: ["buyers", event.slug, relevantes.map((e) => `${e.slug}:${e.sympla_event_id}`).join("|")],
-    enabled: isAdmin && relevantes.length > 0,
+    queryKey: ["buyers", isAdmin ? "admin" : "viewer", event.slug, relevantes.map((e) => `${e.slug}:${e.sympla_event_id}`).join("|")],
+    enabled: canViewAll && !!event.slug && (!isAdmin || relevantes.length > 0),
     staleTime: 10 * 60 * 1000,
-    queryFn: async () => Promise.all(relevantes.map(async (e) => ({ event: eventRef(e), rows: await loadEventRows(e) }))),
+    queryFn: async () =>
+      isAdmin
+        ? Promise.all(relevantes.map(async (e) => ({ event: eventRef(e), rows: await loadEventRows(e) })))
+        : loadViewerBuyers(event.slug),
   });
   const { people, companies } = useMemo(() => buildBuyers(dados.data ?? []), [dados.data]);
   const eventos = useMemo(() => (dados.data ?? []).map((d) => d.event).sort((a, b) => a.endDate.localeCompare(b.endDate)), [dados.data]);
