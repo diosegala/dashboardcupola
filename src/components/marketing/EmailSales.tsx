@@ -214,8 +214,13 @@ export function EmailSalesSheet({
           {pessoa && (
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-sm">
               <dt className="text-muted-foreground">Empresa</dt><dd>{pessoa.companies[0] ?? "—"}</dd>
-              <dt className="text-muted-foreground">E-mail</dt><dd className="break-all">{visibleContact(pessoa.emails[0]) ?? "—"}</dd>
-              <dt className="text-muted-foreground">Telefone</dt><dd className="tabular-nums">{visibleContact(pessoa.phones[0]) ? formatPhone(pessoa.phones[0]) : "—"}</dd>
+              {/* Contatos só para quem tem acesso a eles (administrador); para os demais o campo não aparece. */}
+              {visibleContact(pessoa.emails[0]) && (
+                <><dt className="text-muted-foreground">E-mail</dt><dd className="break-all">{visibleContact(pessoa.emails[0])}</dd></>
+              )}
+              {visibleContact(pessoa.phones[0]) && (
+                <><dt className="text-muted-foreground">Telefone</dt><dd className="tabular-nums">{formatPhone(pessoa.phones[0])}</dd></>
+              )}
               <dt className="text-muted-foreground">Participou</dt>
               <dd className="flex flex-wrap gap-1">
                 {Object.values(pessoa.events).sort((a, b) => a.event.endDate.localeCompare(b.event.endDate)).map((e) => (
