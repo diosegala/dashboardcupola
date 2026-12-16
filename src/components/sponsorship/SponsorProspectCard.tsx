@@ -311,10 +311,6 @@ export function SponsorProspectCard({ data, responsavel, onResponsavel, metaAbor
 
         <CrmWarning
           fields={aba === "etapas" ? [origem?.state === "ok" ? undefined : origem] : []}
-          panelNotes={[
-            data.quentes == null &&
-              "Temperatura: o painel não encontrou o campo de temperatura do negócio na última leitura da conta. Ler a conta de novo na configuração do evento; se o Pipedrive não tiver o campo nem as etiquetas Quente, Morno e Frio, aí é preciso criar.",
-          ]}
           notes={[
             aba === "canais" && (data.canais.find((c) => c.canal === null)?.negocios ?? 0) > 0 &&
               `Canal de origem: ${int(data.canais.find((c) => c.canal === null)?.negocios ?? 0)} negócios desta edição estão sem canal no Pipedrive. Preencher o canal ajuda a ver de onde vêm os patrocinadores.`,

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { InfoTip } from "@/components/InfoTip";
 import type { Prospect, TempKey } from "@/lib/sponsorshipExtra";
@@ -8,9 +9,14 @@ import { brlShort, int } from "./parts";
 
 export const TEMPERATURE_INFO = {
   card: "Negócios abertos pela temperatura que o time marca no negócio do Pipedrive (quente, morno ou frio). A porcentagem conta todos os negócios abertos do recorte, inclusive os sem temperatura. Segue o filtro de responsável da Prospecção.",
-  perto: "Só as etapas perto do fechamento: a partir da primeira etapa de negociação do funil. É onde o time marca a temperatura.",
-  todo: "Todos os negócios abertos do funil, de Lead a Fechamento. Nas etapas iniciais a temperatura ainda não costuma ser marcada.",
 };
+const lista = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
+const infoPerto = (etapas: string[]) =>
+  etapas.length
+    ? `Etapas contempladas: ${lista(etapas)}. É a partir da primeira etapa de negociação do funil, onde o time marca a temperatura.`
+    : "Nenhuma etapa de negociação encontrada no funil.";
+const infoTodo = (etapas: string[]) => `Etapas contempladas: ${lista(etapas)}. Todos os negócios abertos do funil; nas etapas iniciais a temperatura ainda não costuma ser marcada.`;
+const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 const ORDEM: { key: TempKey; label: string; cor: string }[] = [
   { key: "quente", label: "Quente", cor: "bg-bad" },
@@ -21,7 +27,21 @@ const ORDEM: { key: TempKey; label: string; cor: string }[] = [
 
 const pct = (n: number, total: number) => (total > 0 ? `${Math.round((n / total) * 100)}%` : "—");
 
-export function SponsorTemperatureCard({ data, className }: { data: Prospect; className?: string }) {
+export function SponsorTemperatureCard({
+  data,
+  lidaEm,
+  onLerConta,
+  lendo = false,
+  className,
+}: {
+  data: Prospect;
+  // Data da última leitura da conta do Pipedrive na configuração do evento.
+  lidaEm: string | null;
+  // Só para administrador: lê a conta de novo e guarda os campos encontrados.
+  onLerConta?: () => void;
+  lendo?: boolean;
+  className?: string;
+}) {
   const [aba, setAba] = useState<"perto" | "todo">("perto");
   const dist = data.temperatura[aba];
   const total = ORDEM.reduce((t, o) => t + dist[o.key].negocios, 0);
@@ -43,14 +63,25 @@ export function SponsorTemperatureCard({ data, className }: { data: Prospect; cl
           value={aba}
           onChange={(v) => setAba(v as typeof aba)}
           tabs={[
-            { value: "perto", label: "Perto do fechamento", info: TEMPERATURE_INFO.perto },
-            { value: "todo", label: "Funil todo", info: TEMPERATURE_INFO.todo },
+            { value: "perto", label: "Perto do fechamento", info: infoPerto(etapas) },
+            { value: "todo", label: "Funil todo", info: infoTodo(data.etapas.map((e) => e.nome)) },
           ]}
         />
       </CardHeader>
       <CardContent className="space-y-4">
         {data.temperaturaFonte == null ? (
-          <p className="text-sm text-muted-foreground">O painel ainda não encontrou a temperatura dos negócios. Ler a conta do Pipedrive de novo na configuração do evento.</p>
+          <div className="space-y-3 rounded-xl border border-dashed px-3 py-3 text-sm text-muted-foreground">
+            <p>
+              {lidaEm
+                ? `O painel descobre qual campo do Pipedrive guarda a temperatura ao ler a conta. A última leitura deste evento foi em ${dataHora(lidaEm)} e não trouxe esse campo. Se ele já tem marcações no Pipedrive, basta ler a conta de novo.`
+                : "A conta do Pipedrive ainda não foi lida na configuração deste evento. Ao ler, o painel encontra o campo de temperatura."}
+            </p>
+            {onLerConta && (
+              <Button type="button" size="sm" variant="outline" className="rounded-full" disabled={lendo} onClick={onLerConta}>
+                {lendo ? "Lendo a conta…" : "Ler a conta do Pipedrive"}
+              </Button>
+            )}
+          </div>
         ) : total === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum negócio aberto {aba === "perto" ? "perto do fechamento" : "no funil"}.</p>
         ) : (

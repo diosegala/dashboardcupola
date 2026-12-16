@@ -343,7 +343,12 @@ export default function Sponsorship() {
                   evolucao={evolucao}
                 />
                 <div className="col-span-12 flex flex-col gap-[14px] lg:col-span-5">
-                  <SponsorTemperatureCard data={view.prospect} />
+                  <SponsorTemperatureCard
+                    data={view.prospect}
+                    lidaEm={realConfig.crm_read.read_at}
+                    onLerConta={isAdmin && !exemplo ? conferirCampos : undefined}
+                    lendo={read.isPending || save.isPending}
+                  />
                   <SponsorRenewalCard
                     rows={view.renov}
                     rotuloAnterior={rotuloAnterior}
