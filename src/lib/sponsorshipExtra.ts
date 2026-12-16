@@ -160,7 +160,7 @@ export interface Prospect {
   // De onde veio a temperatura: campo do negócio, etiquetas ou nada encontrado.
   temperaturaFonte: "campo" | "etiqueta" | null;
   // Negócios abertos por temperatura: só nas etapas perto do fechamento e no funil todo.
-  temperatura: { perto: TempDist; todo: TempDist; etapasPerto: string[] };
+  temperatura: { perto: TempDist; todo: TempDist; etapasPerto: string[]; negocios: TempDeal[] };
   valorAberto: number;
   conversao: number | null;
   etapas: ProspectStage[];
@@ -173,6 +173,17 @@ export interface Prospect {
 
 export type TempKey = "quente" | "morno" | "frio" | "sem";
 export type TempDist = Record<TempKey, { negocios: number; valor: number }>;
+// Negócio aberto com a temperatura, para a lista ao clicar numa temperatura do card.
+export interface TempDeal {
+  id: string;
+  pipedriveDealId: string | null;
+  empresa: string;
+  etapa: string | null;
+  responsavel: string | null;
+  valor: number;
+  temp: TempKey;
+  perto: boolean;
+}
 const emptyDist = (): TempDist => ({ quente: { negocios: 0, valor: 0 }, morno: { negocios: 0, valor: 0 }, frio: { negocios: 0, valor: 0 }, sem: { negocios: 0, valor: 0 } });
 
 const median = (xs: number[]) => {
@@ -266,14 +277,25 @@ export function prospecting(
     return i < 0 ? [] : doFunil.slice(i);
   });
   const idsPerto = new Set(etapasPerto.map((s) => String(s.pd_id)));
-  const temperatura = { perto: emptyDist(), todo: emptyDist(), etapasPerto: etapasPerto.map((s) => s.name) };
+  const temperatura = { perto: emptyDist(), todo: emptyDist(), etapasPerto: etapasPerto.map((s) => s.name), negocios: [] as TempDeal[] };
   for (const d of lista) {
     if (d.status !== "open") continue;
     const t = tempOf(d);
     const v = share(d).valor;
     temperatura.todo[t].negocios += 1;
     temperatura.todo[t].valor += v;
-    if (idsPerto.has(String(d.stage_id))) {
+    const perto = idsPerto.has(String(d.stage_id));
+    temperatura.negocios.push({
+      id: d.id,
+      pipedriveDealId: d.pipedrive_deal_id ?? null,
+      empresa: d.org_name || d.title || "Sem empresa",
+      etapa: d.stage_name ?? etapasFunil.find((s) => String(s.pd_id) === String(d.stage_id))?.name ?? null,
+      responsavel: d.owner_name ?? null,
+      valor: v,
+      temp: t,
+      perto,
+    });
+    if (perto) {
       temperatura.perto[t].negocios += 1;
       temperatura.perto[t].valor += v;
     }
