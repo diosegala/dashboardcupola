@@ -16,7 +16,11 @@ export interface EventRow {
 }
 
 interface EventContextValue {
+  // Eventos liberados para a pessoa (seletor e telas).
   events: EventRow[];
+  // Os liberados mais os anteriores a eles (só endereço, nome e data), para achar a edição anterior igual para
+  // todo mundo: quem só tem o evento atual liberado não lê o anterior na tabela de eventos.
+  allEvents: EventRow[];
   event: EventRow;
   setEvent: (slug: string) => void;
   // false enquanto a tabela de eventos não existir no banco: o painel usa o evento padrão abaixo.
@@ -74,14 +78,32 @@ export function EventProvider({ children }: { children: ReactNode }) {
   });
 
   const hasEventsTable = Array.isArray(eventsQuery.data);
-  const events = useMemo<EventRow[]>(() => {
-    if (hasEventsTable) {
-      // Cada evento compara sempre com o evento imediatamente anterior (o último que terminou antes dele).
-      const list = eventsQuery.data as EventRow[];
-      return list.map((e) => ({ ...e, previous_event_slug: previousEventOf(e, list)?.slug ?? null }));
-    }
-    return [{ ...FALLBACK_EVENT, sympla_event_id: fallbackSympla.data?.currentEventId || null }];
-  }, [hasEventsTable, eventsQuery.data, fallbackSympla.data]);
+  // Eventos anteriores ao mais recente liberado, inclusive os não liberados (só endereço, nome e data).
+  const maisRecente = hasEventsTable ? (eventsQuery.data as EventRow[])[0]?.slug ?? null : null;
+  const anterioresQuery = useQuery({
+    queryKey: ["eventos-anteriores", maisRecente],
+    enabled: !!maisRecente,
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_buyer_events" as any, { p_slug: maisRecente });
+      if (error) return [] as { slug: string; name: string; end_date: string }[];
+      return (data ?? []) as { slug: string; name: string; end_date: string }[];
+    },
+  });
+  const allEvents = useMemo<EventRow[]>(() => {
+    if (!hasEventsTable) return [{ ...FALLBACK_EVENT, sympla_event_id: fallbackSympla.data?.currentEventId || null }];
+    const liberados = eventsQuery.data as EventRow[];
+    const extras: EventRow[] = (anterioresQuery.data ?? [])
+      .filter((a) => !liberados.some((e) => e.slug === a.slug))
+      .map((a) => ({ id: null, slug: a.slug, name: a.name, start_date: null, end_date: a.end_date, sympla_event_id: null, previous_event_slug: null, paying_goal: null, is_active: false }));
+    const list = [...liberados, ...extras].sort((a, b) => b.end_date.localeCompare(a.end_date));
+    // Cada evento compara sempre com o evento imediatamente anterior (o último que terminou antes dele).
+    return list.map((e) => ({ ...e, previous_event_slug: previousEventOf(e, list)?.slug ?? null }));
+  }, [hasEventsTable, eventsQuery.data, anterioresQuery.data, fallbackSympla.data]);
+  const events = useMemo<EventRow[]>(
+    () => (hasEventsTable ? allEvents.filter((e) => (eventsQuery.data as EventRow[]).some((l) => l.slug === e.slug)) : allEvents),
+    [hasEventsTable, allEvents, eventsQuery.data],
+  );
 
   const event = useMemo<EventRow>(() => {
     const wanted = searchParams.get("evento") ?? lastChosen();
@@ -109,7 +131,7 @@ export function EventProvider({ children }: { children: ReactNode }) {
 
   return (
     <EventContext.Provider
-      value={{ events, event, setEvent, hasEventsTable, isLoading: eventsQuery.isLoading || fallbackSympla.isLoading }}
+      value={{ events, allEvents, event, setEvent, hasEventsTable, isLoading: eventsQuery.isLoading || fallbackSympla.isLoading }}
     >
       {children}
     </EventContext.Provider>

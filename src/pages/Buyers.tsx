@@ -12,17 +12,18 @@ import { PeopleTable } from "@/components/buyers/PeopleTable";
 import { SellerBuyerList } from "@/components/buyers/SellerBuyerList";
 import { useAllTimeTicketSales, useFormAnswerCounts } from "@/hooks/useDashboardData";
 import { useBuyersData } from "@/hooks/useBuyersData";
-import { eventRef } from "@/lib/buyers";
+import { chaveEmpresa, comprouEvento, edicaoAnterior, empresasDoEvento, eventRef } from "@/lib/buyers";
+import { METRIC_INFO } from "@/lib/metricInfo";
 import { faturadosDasVendas, invoicedPeople } from "@/lib/currentBuyers";
 import { origemDaVisita } from "@/lib/visitBoard";
 
 const int = (n: number) => n.toLocaleString("pt-BR");
 
-function Kpi({ title, value }: { title: string; value: number }) {
+function Kpi({ title, info, value }: { title: string; info: string; value: number }) {
   return (
     <Card className="col-span-6 flex flex-col gap-2 p-5 lg:col-span-3">
       <div className="flex items-center gap-2 text-[13px] font-semibold text-foreground/75">
-        {title} <InfoTip title={title} />
+        {title} <InfoTip title={title} text={METRIC_INFO[info]} />
       </div>
       <div className="text-[clamp(26px,2.6vw,34px)] font-semibold leading-none tracking-[-0.035em]">{int(value)}</div>
     </Card>
@@ -37,7 +38,7 @@ export default function Buyers() {
 
 // Perfil de quem vem ao evento (todos) e a lista de pessoas com filtros (só administradores).
 function FullBuyers() {
-  const { canViewAll: isAdmin } = useAuth();
+  const { canViewAll: isAdmin, isAdmin: ehAdmin } = useAuth();
   const { event } = useEvent();
   const [aba, setAba] = useState("perfil");
   const perfilTickets = useAllTimeTicketSales(event.sympla_event_id ?? "");
@@ -63,21 +64,38 @@ function FullBuyers() {
   }, [perfilTickets.data]);
   const pessoasDaLista = useMemo(() => [...people, ...faturados], [people, faturados]);
 
-  // Números do evento selecionado; "já vieram" é quem também aparece em algum evento anterior.
+  // Quem comprou o evento selecionado e quem dessas pessoas e empresas veio à edição anterior (ex.: Summit 2026).
+  const anterior = useMemo(() => edicaoAnterior(eventos, event.slug), [eventos, event.slug]);
+  const empresasAnteriores = useMemo(() => (anterior ? empresasDoEvento(companies, anterior.slug) : new Set<string>()), [companies, anterior]);
   const kpis = useMemo(() => {
-    const noEvento = people.filter((p) => p.events[event.slug]);
-    const empresas = companies.filter((c) => c.events[event.slug]);
+    const compraram = people.filter((p) => comprouEvento(p, event.slug));
+    const ids = new Set(compraram.map((p) => p.id));
+    // Empresa comprou quando alguém dela comprou; as faturadas entram pela empresa do negócio.
+    const empresas = new Map<string, boolean>();
+    companies.forEach((c) => {
+      const e = c.events[event.slug];
+      const k = chaveEmpresa(c.name);
+      if (e && k && Array.from(e.people).some((id) => ids.has(id))) empresas.set(k, !!anterior && !!c.events[anterior.slug]);
+    });
+    faturados.forEach((f) => {
+      const k = chaveEmpresa(f.companies[0] ?? f.name);
+      if (k && !empresas.has(k)) empresas.set(k, empresasAnteriores.has(k));
+    });
     return {
-      pessoas: noEvento.length,
-      voltaram: noEvento.filter((p) => Object.keys(p.events).length > 1).length,
-      empresas: empresas.length,
-      empresasVoltaram: empresas.filter((c) => Object.keys(c.events).length > 1).length,
+      pessoas: compraram.length,
+      voltaram: anterior ? compraram.filter((p) => p.events[anterior.slug]).length : 0,
+      empresas: empresas.size,
+      empresasVoltaram: Array.from(empresas.values()).filter(Boolean).length,
     };
-  }, [people, companies, event.slug]);
+  }, [people, companies, faturados, event.slug, anterior, empresasAnteriores]);
+  const rotuloEvento = eventRef(event).label;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Compradores" description="Quem vem ao evento selecionado, o perfil dessas pessoas e quem já veio em anos anteriores." />
+      <PageHeader
+        title="Compradores"
+        description={`Quem comprou o ${rotuloEvento}, o perfil dessas pessoas e quem delas veio ${anterior ? `ao ${anterior.label}` : "à edição anterior"}.`}
+      />
 
       {isAdmin && (
         <div className="grid grid-cols-12 gap-[14px]">
@@ -85,10 +103,10 @@ function FullBuyers() {
             <Skeleton className="col-span-12 h-28" />
           ) : (
             <>
-              <Kpi title="Pessoas no evento" value={kpis.pessoas} />
-              <Kpi title="Já vieram antes" value={kpis.voltaram} />
-              <Kpi title="Empresas no evento" value={kpis.empresas} />
-              <Kpi title="Empresas que já vieram" value={kpis.empresasVoltaram} />
+              <Kpi title={`Compraram o ${rotuloEvento}`} info="Compraram o evento" value={kpis.pessoas} />
+              <Kpi title={anterior ? `Vieram ao ${anterior.label}` : "Vieram à edição anterior"} info="Vieram à edição anterior" value={kpis.voltaram} />
+              <Kpi title="Empresas que compraram" info="Empresas que compraram" value={kpis.empresas} />
+              <Kpi title={anterior ? `Empresas que vieram ao ${anterior.label}` : "Empresas da edição anterior"} info="Empresas da edição anterior" value={kpis.empresasVoltaram} />
             </>
           )}
         </div>
@@ -127,7 +145,14 @@ function FullBuyers() {
             {dados.isLoading ? (
               <Skeleton className="h-96" />
             ) : (
-              <PeopleTable people={pessoasDaLista} eventos={eventos} eventSlug={event.slug} visitasAvulsas={visitasAvulsas} />
+              <PeopleTable
+                people={pessoasDaLista}
+                eventSlug={event.slug}
+                anterior={anterior}
+                empresasAnteriores={empresasAnteriores}
+                semContatos={!ehAdmin}
+                visitasAvulsas={visitasAvulsas}
+              />
             )}
           </TabsContent>
         )}

@@ -67,10 +67,10 @@ export const METRIC_INFO: Record<string, string> = {
   "Cupons dela":
     "Os códigos de cupom que essa pessoa usa para vender. É por eles que o painel sabe quem vendeu cada ingresso e monta o ranking. Se ela usar mais de um código, separe por vírgula. O campo só aparece para quem é da equipe de venda, e salva sozinho ao sair do campo.",
 
-  "Pessoas no evento": "Pessoas que compraram ou vão participar do evento selecionado, juntando comprador e participante quando têm o mesmo e-mail, CPF, telefone ou nome completo.",
-  "Já vieram antes": "Pessoas do evento selecionado que também compraram ou participaram de algum evento anterior.",
-  "Empresas no evento": "Empresas com compradores ou participantes no evento selecionado, juntando pelo CNPJ ou pelo nome da empresa.",
-  "Empresas que já vieram": "Empresas do evento selecionado que também estiveram em algum evento anterior.",
+  "Compraram o evento": "Pessoas com compra aprovada do evento selecionado na Sympla, como compradoras ou participantes. A mesma pessoa conta uma vez, juntando por e-mail, CPF, telefone ou nome completo. Pedidos pendentes, cancelados ou recusados não entram. Vendas faturadas no Pipedrive ainda sem nomes contam só em Empresas que compraram.",
+  "Vieram à edição anterior": "Das pessoas que compraram o evento selecionado, quantas estiveram na edição anterior (ex.: Summit 2026 para o Summit 2027).",
+  "Empresas que compraram": "Empresas com alguém que comprou o evento selecionado, juntando pelo CNPJ ou pelo nome da empresa, mais as empresas das vendas faturadas no Pipedrive.",
+  "Empresas da edição anterior": "Das empresas que compraram o evento selecionado, quantas estiveram na edição anterior.",
 
   "Vendas por dia da semana":
     "Quantas vendas pagantes cada dia da semana teve desde a abertura das vendas. O melhor dia fica em destaque. Cortesias e credenciais não entram.",

@@ -34,11 +34,11 @@ export function useSponsorshipSales(): {
   configurado: boolean;
   isLoading: boolean;
 } {
-  const { event, events } = useEvent();
+  const { event, allEvents } = useEvent();
   const config = useSponsorshipConfig(event.id);
   const data = useSponsorshipData(config.data);
-  const anterior = events.find((e) => e.slug === event.previous_event_slug);
-  const retrasada = anterior ? events.find((e) => e.slug === anterior.previous_event_slug) : undefined;
+  const anterior = allEvents.find((e) => e.slug === event.previous_event_slug);
+  const retrasada = anterior ? allEvents.find((e) => e.slug === anterior.previous_event_slug) : undefined;
   const historico = useSponsorshipHistory(anterior?.slug);
   return useMemo(() => {
     const cfg0 = config.data;

@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useEvent } from "@/hooks/useEvent";
 import { useAllTimeTicketSales } from "@/hooks/useDashboardData";
 import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { eventRef, type DetailRow } from "@/lib/buyers";
+import { buildBuyers, chaveEmpresa, edicaoAnterior, empresasDoEvento, eventRef, normName } from "@/lib/buyers";
+import { loadViewerBuyers } from "@/hooks/useBuyersData";
+import { Chip } from "@/components/Chip";
 import { currentBuyers, faturadosDasVendas } from "@/lib/currentBuyers";
 
 // Lista da equipe: só quem já comprou o evento selecionado (Sympla + faturados). Atualiza sozinha.
@@ -21,19 +22,31 @@ export function SellerBuyerList() {
     queryKey: ["equipe-compradores", event.slug],
     staleTime: 60 * 1000,
     refetchInterval: CINCO_MIN,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_buyer_rows" as any, { p_slug: event.slug });
-      if (error) throw error;
-      return (data ?? []) as DetailRow[];
-    },
+    // Este evento e os anteriores (sem contatos), para marcar quem veio na edição anterior.
+    queryFn: () => loadViewerBuyers(event.slug),
   });
+  const atual = useMemo(() => participantes.data?.find((d) => d.event.slug === event.slug)?.rows ?? [], [participantes.data, event.slug]);
+  const { anterior, nomesAnteriores, empresasAnteriores } = useMemo(() => {
+    const dados = participantes.data ?? [];
+    const ant = edicaoAnterior(dados.map((d) => d.event), event.slug);
+    const { people, companies } = buildBuyers(dados);
+    return {
+      anterior: ant,
+      nomesAnteriores: new Set(ant ? (people.filter((p) => p.events[ant.slug]).map((p) => normName(p.name)).filter(Boolean) as string[]) : []),
+      empresasAnteriores: ant ? empresasDoEvento(companies, ant.slug) : new Set<string>(),
+    };
+  }, [participantes.data, event.slug]);
   const vendas = useAllTimeTicketSales(event.sympla_event_id ?? "");
 
   const linhas = useMemo(() => {
     // Faturado: na coluna Cupom aparece quem vendeu (nome cadastrado em Cupons, ex. "Leticia B", ou o primeiro nome).
     const { faturados, resgatados } = faturadosDasVendas((vendas.data ?? []) as any[]);
-    return currentBuyers(participantes.data ?? [], faturados, resgatados);
-  }, [participantes.data, vendas.data]);
+    return currentBuyers(atual, faturados, resgatados).map((l) => ({
+      ...l,
+      // Pessoa: pelo nome completo. Faturado (linha da empresa): pela empresa.
+      veio: !!anterior && (l.origem === "Faturado" ? empresasAnteriores.has(chaveEmpresa(l.empresa ?? l.nome) ?? "") : nomesAnteriores.has(normName(l.nome) ?? "")),
+    }));
+  }, [atual, vendas.data, anterior, nomesAnteriores, empresasAnteriores]);
 
   const termo = busca.trim().toLowerCase();
   const visiveis = linhas.filter(
@@ -46,7 +59,7 @@ export function SellerBuyerList() {
     <div className="space-y-6">
       <PageHeader
         title="Compradores"
-        description={`Quem já comprou ${ano}, na Sympla ou em venda faturada. Nas vendas faturadas, a coluna Cupom mostra quem vendeu.`}
+        description={`Quem já comprou ${ano}, na Sympla ou em venda faturada. Quem veio ${anterior ? `ao ${anterior.label}` : "à edição anterior"} leva uma etiqueta. Nas vendas faturadas, a coluna Cupom mostra quem vendeu.`}
       />
       {participantes.isLoading || vendas.isLoading ? (
         <Skeleton className="h-96" />
@@ -70,7 +83,12 @@ export function SellerBuyerList() {
               <tbody>
                 {visiveis.map((l) => (
                   <tr key={l.id} className="border-b last:border-0">
-                    <td className="px-5 py-3 font-medium">{l.nome}</td>
+                    <td className="px-5 py-3 font-medium">
+                      <span className="flex items-center gap-1.5">
+                        {l.nome}
+                        {l.veio && anterior && <Chip variant="ok" className="shrink-0">Veio em {anterior.year}</Chip>}
+                      </span>
+                    </td>
                     <td className="max-w-[260px] truncate px-5 py-3 text-muted-foreground">{l.empresa ?? "—"}</td>
                     <td className="px-5 py-3 text-right">
                       <span className="tabular-nums">{l.ingressos}</span>

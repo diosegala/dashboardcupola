@@ -55,10 +55,10 @@ export default function Dashboard({ pagina }: { pagina: PaginaDoPainel }) {
   // Período único do app: começa no evento inteiro e a escolha vale em todas as páginas até sair do login.
   const [range, setRange] = usePeriod();
 
-  const { event, events, isLoading: eventLoading } = useEvent();
+  const { event, events, allEvents, isLoading: eventLoading } = useEvent();
   const { isAdmin, canViewAll } = useAuth();
   // Ano do evento anterior (o que a comparação usa); vazio quando não há evento anterior.
-  const anterior = events.find((e) => e.slug === event.previous_event_slug);
+  const anterior = allEvents.find((e) => e.slug === event.previous_event_slug);
   const rotuloAnterior = anterior ? anterior.name.match(/\b(20\d{2})\b/)?.[1] ?? anterior.end_date.slice(0, 4) : "";
   const currentEventId = event.sympla_event_id ?? "";
   const adMetrics = useAdMetrics(range);
