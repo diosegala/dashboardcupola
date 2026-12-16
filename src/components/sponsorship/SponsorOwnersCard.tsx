@@ -213,9 +213,7 @@ export function SponsorOwnersCard({
             </ol>
             {soPerdidos.length > 0 && (
               <button type="button" onClick={() => setVerTodos((v) => !v)} className="mt-2 px-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline">
-                {verTodos
-                  ? "Ver menos"
-                  : `Ver mais (${int(soPerdidos.length)} ${soPerdidos.length === 1 ? "pessoa" : "pessoas"} só com negócios perdidos)`}
+                {verTodos ? "Ver menos" : "Ver mais"}
               </button>
             )}
             </>
