@@ -1,5 +1,6 @@
 import { batchOnDate, batchStarts } from "@/lib/batches";
 import { parseCoupon } from "@/lib/coupons";
+import { ehProdutoDeIngresso, PARAMETROS_SUMMIT, tituloDoEvento, type ParametrosEvento } from "@/lib/eventParams";
 
 // Ingressos faturados internamente: negócios do Pipedrive com ingresso do Summit.
 // Ganho no CRM = contrato assinado ou primeira parcela paga: conta como venda. Abertos aparecem à parte, "em negociação".
@@ -9,8 +10,8 @@ const sem = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,
 // Chave para comparar nomes escritos de jeitos diferentes: só letras, sem letra repetida (SUELLEN = Suelen).
 export const chave = (s: unknown) => sem(s).replace(/[^a-z]/g, "").replace(/(.)\1+/g, "$1");
 
-// Produto de ingresso do Summit. Cotas, adicionais e outros produtos (Mob Report etc.) ficam de fora.
-export const isTicketProduct = (name: unknown) => sem(name).startsWith("ingressos summit");
+// Produto de ingresso do evento (padrão: "Ingressos Summit"). Cotas, adicionais e outros produtos (Mob Report etc.) ficam de fora.
+export const isTicketProduct = (name: unknown, p: ParametrosEvento | null = PARAMETROS_SUMMIT) => ehProdutoDeIngresso(name, p);
 
 // Nome que a Sympla usaria para o tipo, para o painel reconhecer Padrão, VIP, combos e visita.
 export function ticketTypeName(text: unknown): string {
@@ -26,7 +27,7 @@ export function ticketTypeName(text: unknown): string {
 // "[SUM] Empresa | 02 ingressos VIP + 05 padrão". Empresa entre "]" e "|"; depois do "|", cada número seguido de
 // "ingresso" ou de um tipo vira um item (quantidade e tipo). Sem tipo escrito, é Padrão.
 const ITEM_TITULO = /(\d+)\s*(?:x\s*)?(ingressos?|ingr\.?)?\s*(combo\s*vip|combo\s*padr[aã]o|combo|vip|padr[aã]o|visita(?:\s*presencial)?)?/gi;
-export function parseDealTitle(title: unknown) {
+export function parseDealTitle(title: unknown, p: ParametrosEvento | null = PARAMETROS_SUMMIT) {
   const t = String(title ?? "");
   const [antes, ...resto] = t.split("|");
   const depois = resto.length ? resto.join("|") : t;
@@ -43,7 +44,9 @@ export function parseDealTitle(title: unknown) {
     itens,
     quantidade,
     tipo: itens[0]?.tipo ?? null,
-    ehSummit: /\[\s*sum/i.test(t) || /summit/i.test(t),
+    // Card do evento: sigla entre colchetes ("[SUM]") ou o nome ("Summit") no título.
+    ehSummit: tituloDoEvento(t, p).doEvento,
+    comSigla: tituloDoEvento(t, p).comSigla,
     temIngresso: /ingress/i.test(t),
   };
 }
@@ -170,18 +173,23 @@ export function loteDoTitulo(title: unknown): string | null {
 export const LOTE_DO_NEGOCIO: Record<string, string> = { "38531": "Lote 1" };
 const loteFixo = (d: { title: string | null; pipedrive_deal_id: string }) => loteDoTitulo(d.title) ?? LOTE_DO_NEGOCIO[d.pipedrive_deal_id] ?? null;
 
-export function invoicedToTickets(deals: InvoicedDeal[], lines: InvoicedLine[], symplaSales: { sold_at: string | null; ticket_type?: string | null }[]) {
+export function invoicedToTickets(
+  deals: InvoicedDeal[],
+  lines: InvoicedLine[],
+  symplaSales: { sold_at: string | null; ticket_type?: string | null }[],
+  p: ParametrosEvento | null = PARAMETROS_SUMMIT,
+) {
   const porNegocio = new Map<string, InvoicedLine[]>();
-  lines.filter((l) => isTicketProduct(l.name)).forEach((l) => porNegocio.set(l.deal_id, [...(porNegocio.get(l.deal_id) ?? []), l]));
+  lines.filter((l) => isTicketProduct(l.name, p)).forEach((l) => porNegocio.set(l.deal_id, [...(porNegocio.get(l.deal_id) ?? []), l]));
   return deals
     .filter((d) => d.status === "won" || d.status === "open")
     .flatMap((d) => {
-      const titulo = parseDealTitle(d.title);
+      const titulo = parseDealTitle(d.title, p);
       const itens = porNegocio.get(d.id) ?? [];
       // Sem produto de ingresso no negócio: usa o título (quantidade e tipo) e o valor do negócio.
       const doTitulo = !itens.length;
       // Card aberto [SUM] sem produto e sem quantidade no nome também entra (1 ingresso, para conferir), para não sumir de Em andamento.
-      if (doTitulo && !(titulo.ehSummit && (titulo.temIngresso || (d.status === "open" && /\[\s*sum/i.test(d.title ?? ""))))) return [];
+      if (doTitulo && !(titulo.ehSummit && (titulo.temIngresso || (d.status === "open" && titulo.comSigla)))) return [];
       const linhas: Omit<InvoicedLine, "deal_id">[] = doTitulo
         ? tituloEmLinhas(titulo.itens, Number(d.value ?? 0))
         : itens.map(corrigeLinha);

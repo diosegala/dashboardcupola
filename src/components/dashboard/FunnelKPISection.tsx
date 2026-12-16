@@ -1,4 +1,4 @@
-import { ticketKind } from "@/lib/ticketKinds";
+import { splitTickets } from "@/hooks/useCommercialMetrics";
 import { InfoTip } from "@/components/InfoTip";
 import { Fragment, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,7 +112,8 @@ function calcActual(
 
   const filteredMeta = metaAds.filter((a) => isInRange(a.date, from, to));
   const filteredEmail = emailCampaigns.filter((a) => isInRange(a.sent_at, from, to));
-  const filteredTickets = tickets.filter((a) => isInRange(a.sold_at, from, to));
+  // A mesma regra de pagantes e receita do resto do painel (aprovados, sem cortesias, credenciais e gratuitos).
+  const { paying, financial } = splitTickets(tickets.filter((a) => isInRange(a.sold_at, from, to)));
 
   switch (def.metricKey) {
     case "funnel_tofu_engagement":
@@ -127,9 +128,9 @@ function calcActual(
       return sum(filteredMeta, "messages");
     case "funnel_bofu_sales":
       // Visita avulsa não é ingresso: fica fora da contagem, mas soma na receita abaixo.
-      return sum(filteredTickets.filter((t) => ticketKind(t.ticket_type) !== "Visita presencial"), "quantity");
+      return sum(paying, "quantity");
     case "funnel_bofu_revenue":
-      return sum(filteredTickets, "total_price");
+      return sum(financial, "total_price");
     default:
       return 0;
   }
