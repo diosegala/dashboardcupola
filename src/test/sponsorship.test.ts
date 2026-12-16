@@ -54,6 +54,25 @@ describe("mapeamento de campos do CRM", () => {
     expect(m.origin).toMatchObject({ field_key: "__channel", name: "Canal de origem" });
   });
 
+  it("acha o campo de temperatura pelo nome e pelas opções", async () => {
+    const { mappingFromCrm } = await import("@/lib/sponsorship");
+    const m = mappingFromCrm([...dealFields, { key: "tp", name: "Temperatura da negociação", field_type: "set", edit_flag: true, options: opt("Quente", "Morno", "Frio") }], []);
+    expect(m.temperature).toMatchObject({ field_key: "tp", field_type: "set" });
+  });
+
+  it("Site e LinkedIn vêm dos campos padrão da organização quando não há campo personalizado", async () => {
+    const { mappingFromCrm } = await import("@/lib/sponsorship");
+    const padrao = [
+      { key: "website", name: "Site", field_type: "varchar", edit_flag: false },
+      { key: "linkedin", name: "Perfil do LinkedIn", field_type: "varchar", edit_flag: false },
+    ];
+    const m = mappingFromCrm(dealFields, padrao);
+    expect(m.site).toMatchObject({ object: "organization", field_key: "__website", name: "Site" });
+    expect(m.linkedin).toMatchObject({ field_key: "__linkedin" });
+    const comProprio = mappingFromCrm(dealFields, [...padrao, { key: "s1", name: "Site", field_type: "varchar", edit_flag: true }]);
+    expect(comProprio.site?.field_key).toBe("s1");
+  });
+
   it("um campo serve a uma informação só: Forma de pagamento não vira Status do pagamento", () => {
     expect(map.payment_status).toBeUndefined();
     expect(new Set(Object.values(map).map((r) => `${r.object}:${r.field_key}`)).size).toBe(Object.keys(map).length);

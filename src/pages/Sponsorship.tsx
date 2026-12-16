@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { PageHeader } from "@/components/PageHeader";
 import { Chip } from "@/components/Chip";
@@ -58,6 +58,7 @@ import { SponsorReceiptsCard } from "@/components/sponsorship/SponsorReceiptsCar
 import { SponsorDeliveriesCard } from "@/components/sponsorship/SponsorDeliveriesCard";
 import { SponsorAddonsCard } from "@/components/sponsorship/SponsorAddonsCard";
 import { SponsorMonthlyCard } from "@/components/sponsorship/SponsorMonthlyCard";
+import { SponsorTemperatureCard } from "@/components/sponsorship/SponsorTemperatureCard";
 import { previousSponsorSales } from "@/hooks/useSponsorshipSales";
 import { sponsorMonthly } from "@/lib/monthlyRevenue";
 
@@ -240,28 +241,30 @@ export default function Sponsorship() {
   );
   const pendentes = view.status.filter((s) => s.state !== "ok" && !HIDDEN_INFO_KEYS.includes(s.key));
 
-  // Lê a conta do Pipedrive de novo e guarda os campos: campo criado no CRM ativa a parte da página que depende dele
-  // e o aviso some (quando também estiver preenchido nas vendas).
-  async function conferirCampos() {
-    if (!event.id || !realConfig.crm_account) {
-      toast.error("Configure a conta do Pipedrive do evento em Configurações › Eventos");
-      return;
-    }
-    try {
-      const r = await read.mutateAsync({ eventId: event.id, productTerm: realConfig.product_term });
-      const draft: SponsorshipDraft = {
-        ...realConfig,
-        field_mapping: mappingFromCrm(r.deal_fields, r.organization_fields),
-        crm_read: { read_at: new Date().toISOString(), labels: r.deal_fields.find((f) => f.key === "label")?.options ?? [] },
-      };
-      const antes = Object.keys(realConfig.field_mapping).length;
-      await save.mutateAsync({ eventId: event.id, draft });
-      const agora = Object.keys(draft.field_mapping).length;
-      toast.success(agora > antes ? `${agora - antes} campo(s) novo(s) encontrado(s) no Pipedrive` : "Campos conferidos: nada novo no Pipedrive");
-    } catch (err: any) {
-      toast.error(err?.message ?? "Não foi possível ler a conta do Pipedrive");
-    }
-  }
+  // Campos do Pipedrive sempre em dia, sem botão: toda vez que um administrador abre a página (ou troca de evento),
+  // o painel lê de novo os campos e as opções da conta (campo novo, opção nova ou renomeada) e guarda.
+  // Falha fica em silêncio: a página segue com a leitura anterior e tenta de novo na próxima visita.
+  const leituraTentada = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isAdmin || !event.id || config.isLoading || !config.data || !realConfig.crm_account) return;
+    if (leituraTentada.current === event.id) return;
+    leituraTentada.current = event.id;
+    const eventId = event.id;
+    (async () => {
+      try {
+        const r = await read.mutateAsync({ eventId, productTerm: realConfig.product_term });
+        const draft: SponsorshipDraft = {
+          ...realConfig,
+          field_mapping: mappingFromCrm(r.deal_fields, r.organization_fields),
+          crm_read: { read_at: new Date().toISOString(), labels: r.deal_fields.find((f) => f.key === "label")?.options ?? [] },
+        };
+        await save.mutateAsync({ eventId, draft });
+      } catch {
+        // Segue com a leitura anterior.
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, event.id, config.isLoading, config.data, realConfig.crm_account]);
 
   if (isSeller) return <Navigate to="/" replace />;
 
@@ -342,6 +345,7 @@ export default function Sponsorship() {
                   evolucao={evolucao}
                 />
                 <div className="col-span-12 flex flex-col gap-[14px] lg:col-span-5">
+                  <SponsorTemperatureCard data={view.prospect} crmAccount={exemplo ? null : realConfig.crm_account} />
                   <SponsorRenewalCard
                     rows={view.renov}
                     rotuloAnterior={rotuloAnterior}
@@ -369,11 +373,6 @@ export default function Sponsorship() {
                 />
                 )}
               </div>
-              {!exemplo && data.data?.lastSync && (
-                <p className="text-right text-[11px] text-muted-foreground">
-                  Atualizado em {new Date(data.data.lastSync).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-                </p>
-              )}
             </div>
           )}
         </div>

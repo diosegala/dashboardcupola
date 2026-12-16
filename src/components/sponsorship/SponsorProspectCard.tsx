@@ -18,7 +18,7 @@ export const PROSPECT_INFO = {
   responsavel: "Filtra a prospecção pelo responsável do negócio no Pipedrive (closer ou SDR dono do negócio).",
   abordadas: "Empresas com negócio no funil nesta edição: abertas agora, ganhas e perdidas no período da edição.",
   emNegociacao: "Negócios abertos no funil, com o valor dos negócios.",
-  quentes: "Negócios abertos com a etiqueta de temperatura quente no Pipedrive.",
+  quentes: "Negócios abertos marcados como quentes no Pipedrive, pelo campo de temperatura do negócio (ou, se a conta não tiver o campo, pela etiqueta Quente).",
   ganhos: "Negócios ganhos nesta edição, com produto do evento. Conversão = ganhos ÷ negócios que saíram da primeira etapa.",
   perdidos: "Negócios perdidos nesta edição. Perda sem motivo não ensina nada à oferta.",
   conversaoStat: "Ganhos ÷ negócios que saíram da primeira etapa.",
@@ -95,7 +95,7 @@ export function SponsorProspectCard({ data, responsavel, onResponsavel, metaAbor
             label="Quentes"
             value={data.quentes == null ? "—" : int(data.quentes)}
             info={PROSPECT_INFO.quentes}
-            sub={data.quentes == null ? "Sem etiqueta de temperatura" : undefined}
+            sub={data.quentes == null ? "Temperatura não encontrada" : undefined}
             tone={data.quentes == null ? "warn" : undefined}
           />
           <MiniStat label="Ganhos" value={int(data.ganhos)} info={PROSPECT_INFO.ganhos} sub={data.conversao != null ? `Conversão de ${pct(data.conversao)}` : undefined} tone="ok" />
@@ -219,7 +219,7 @@ export function SponsorProspectCard({ data, responsavel, onResponsavel, metaAbor
             {data.canais.map((c) => (
               <div key={c.canal ?? "__sem"} className="space-y-1">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className={c.canal ? "min-w-0 truncate font-medium" : "min-w-0 truncate font-medium text-muted-foreground"}>{c.canal ?? "Sem canal no Pipedrive"}</span>
+                  <span className={c.canal ? "min-w-0 truncate font-medium" : "min-w-0 truncate font-medium text-warn"}>{c.canal ?? "Sem canal no Pipedrive"}</span>
                   <span className="shrink-0 font-semibold tabular-nums">
                     {int(c.negocios)} <span className="font-normal text-muted-foreground">{c.negocios === 1 ? "negócio" : "negócios"}</span>
                   </span>
@@ -316,7 +316,6 @@ export function SponsorProspectCard({ data, responsavel, onResponsavel, metaAbor
               `Canal de origem: ${int(data.canais.find((c) => c.canal === null)?.negocios ?? 0)} negócios desta edição estão sem canal no Pipedrive. Preencher o canal ajuda a ver de onde vêm os patrocinadores.`,
             abertosSemValor > 0 &&
               `Valor em negociação: ${int(abertosSemValor)} ${abertosSemValor === 1 ? "negócio aberto está" : "negócios abertos estão"} com a cota em R$ 0 no Pipedrive. Colocar o valor proposto no produto do negócio para o valor em negociação e a cobertura ficarem certos.`,
-            data.quentes == null && "Temperatura: a conta não tem as etiquetas Frio, Morno e Quente. Criar as etiquetas de negócio no Pipedrive e marcar os negócios.",
             aba === "motivos" && data.perdidosSemMotivo > 0 && `Motivos de perda: ${int(data.perdidosSemMotivo)} de ${int(totalPerdidos)} perdidos estão sem motivo. Registrar o motivo em toda perda.`,
             aba === "motivos" && outros > 0 && `Motivos de perda: ${int(outros)} perdidos usam "Outros". Revisar a lista de motivos para diminuir o genérico.`,
             aba === "tempo" && "Tempo por etapa: conta desde a última mudança de etapa do negócio. O histórico completo de etapas começa a contar com o webhook do Pipedrive ligado.",

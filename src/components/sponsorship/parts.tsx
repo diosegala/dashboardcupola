@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Search } from "lucide-react";
+import { Search, Wrench } from "lucide-react";
 import { InfoTip } from "@/components/InfoTip";
 import type { FieldStatus } from "@/lib/sponsorshipExtra";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ export function fieldStatusText(f: FieldStatus): string | null {
       return `${f.label}: a conta do Pipedrive ainda não foi lida na configuração do evento, então não dá para saber se o campo existe.`;
     case "nao_existe":
       return `${f.label}: o campo não existe no Pipedrive. Criar o campo.`;
+    case "sem_sincronizacao":
+      return null;
     case "vazio":
       return `${f.label}: o campo "${f.nome}" existe, mas está vazio ${f.total === 1 ? "na venda" : `nas ${f.total} vendas`} desta edição. Preencher no Pipedrive.`;
     case "parcial":
@@ -20,8 +22,17 @@ export function fieldStatusText(f: FieldStatus): string | null {
   }
 }
 
+// O que falta do lado do painel (não do CRM): campo que a sincronização não traz e opções novas no Pipedrive.
+export function panelStatusText(f: FieldStatus): string | null {
+  if (f.state === "sem_sincronizacao")
+    return `${f.label}: o Pipedrive guarda essa informação no campo padrão "${f.nome}", que a sincronização do painel ainda não traz. Ajuste do painel; nada a fazer no Pipedrive.`;
+  if (f.semRotulo > 0)
+    return `${f.label}: ${f.semRotulo} ${f.semRotulo === 1 ? "valor usa uma opção" : "valores usam opções"} do campo "${f.nome}" criadas ou mudadas no Pipedrive depois da última leitura da conta. Ler a conta de novo na configuração do evento.`;
+  return null;
+}
+
 // Aviso discreto de "investigar no CRM": campos que não existem ou estão vazios, mais notas do próprio card.
-export function CrmWarning({ fields = [], notes = [], className }: { fields?: (FieldStatus | undefined)[]; notes?: (string | null | false | undefined)[]; className?: string }) {
+export function CrmWarning({ fields = [], notes = [], panelNotes = [], className }: { fields?: (FieldStatus | undefined)[]; notes?: (string | null | false | undefined)[]; panelNotes?: (string | null | false | undefined)[]; className?: string }) {
   const lista = fields.filter(Boolean) as FieldStatus[];
   // Conta ainda não lida: uma linha só, com todas as informações que ficam para conferir.
   const naoLidas = lista.filter((f) => f.state === "nao_lida").map((f) => f.label);
@@ -32,18 +43,37 @@ export function CrmWarning({ fields = [], notes = [], className }: { fields?: (F
     ...lista.filter((f) => f.state !== "nao_lida").map(fieldStatusText),
     ...notes,
   ].filter(Boolean) as string[];
-  if (!linhas.length) return null;
+  // Pendências do próprio painel ficam separadas: não pedem nada a quem usa o Pipedrive.
+  const doPainel = [...lista.map(panelStatusText), ...panelNotes].filter(Boolean) as string[];
+  if (!linhas.length && !doPainel.length) return null;
   return (
-    <div className={cn("rounded-xl border border-dashed border-warn/50 bg-warn-bg/40 px-3 py-2 text-xs text-foreground/80", className)}>
-      <div className="mb-1 flex items-center gap-1.5 font-semibold text-warn">
-        <Search className="h-3.5 w-3.5" />
-        Para investigar no CRM
-      </div>
-      <ul className="list-disc space-y-0.5 pl-4">
-        {linhas.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
-      </ul>
+    <div className={cn("space-y-2", className)}>
+      {linhas.length > 0 && (
+        <div className="rounded-xl border border-dashed border-warn/50 bg-warn-bg/40 px-3 py-2 text-xs text-foreground/80">
+          <div className="mb-1 flex items-center gap-1.5 font-semibold text-warn">
+            <Search className="h-3.5 w-3.5" />
+            Para investigar no CRM
+          </div>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {linhas.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {doPainel.length > 0 && (
+        <div className="rounded-xl border border-dashed px-3 py-2 text-xs text-muted-foreground">
+          <div className="mb-1 flex items-center gap-1.5 font-semibold text-foreground/80">
+            <Wrench className="h-3.5 w-3.5" />
+            Ajuste do lado do painel
+          </div>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {doPainel.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

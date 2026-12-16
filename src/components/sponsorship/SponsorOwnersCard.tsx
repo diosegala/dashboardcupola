@@ -10,7 +10,7 @@ import { brl } from "./SponsorRevenueCard";
 
 const INFO = {
   ranking:
-    "Cada negócio do Pipedrive conta para o responsável (proprietário) dele. Vendidas e em negociação são os mesmos números das barras de cotas. Perdidos são negócios perdidos nesta edição. Clique no nome para ver os negócios.",
+    "Cada negócio do Pipedrive conta para o responsável (proprietário) dele. Vendidas e em negociação são os mesmos números das barras de cotas. Perdidos são negócios perdidos nesta edição. Aparece direto quem tem venda ou negociação aberta; quem só tem perdidos fica em \"Ver mais\". Clique no nome para ver os negócios.",
   lista: "Todos os negócios de patrocínio desta edição, um por linha. Clique no título de uma coluna para ordenar e no responsável para ver o resumo dele.",
 };
 const STATUS_LABEL: Record<DealStatusPt, string> = { ganho: "Ganho", negociacao: "Em negociação", perdido: "Perdido" };
@@ -21,7 +21,9 @@ const STATUS_CLS: Record<DealStatusPt, string> = {
 };
 const int = (n: number) => Math.round(n).toLocaleString("pt-BR");
 const dia = (d: string | null) => (d ? d.split("-").reverse().join("/") : "—");
-const valor = (v: number | null) => (v == null ? <span className="text-[11px] font-normal italic text-muted-foreground">valor não informado</span> : brl(v));
+// Dado que falta no Pipedrive aparece em laranja: o painel só repete o CRM, e o aviso some quando o CRM for preenchido.
+const valor = (v: number | null) => (v == null ? <span className="text-[11px] font-normal text-warn">sem valor no Pipedrive</span> : brl(v));
+const SemMotivo = () => <span className="text-warn">sem motivo no Pipedrive</span>;
 const pct = (n: number | null) => (n == null ? "—" : `${Math.round(n * 100)}%`);
 
 function StatusPill({ s }: { s: DealStatusPt }) {
@@ -50,6 +52,7 @@ export function SponsorOwnersCard({
   const [busca, setBusca] = useState("");
   const [sort, setSort] = useState<{ k: SortKey; asc: boolean }>({ k: "data", asc: false });
   const [painel, setPainel] = useState<string | null>(null);
+  const [verTodos, setVerTodos] = useState(false);
 
   const nomes = useMemo(() => ownerDisplayNames(deals.map((d) => d.owner)), [deals]);
   const nome = (o: string) => nomes.get(o) ?? o;
@@ -63,6 +66,16 @@ export function SponsorOwnersCard({
 
   const ranking = useMemo(() => ownerRanking(deals, selectedKey, ordem), [deals, selectedKey, ordem]);
   const lider = Math.max(...ranking.map((r) => (ordem === "valor" ? r.valorFechado : r.cotasVendidas)), 1);
+  // Aparece direto quem tem venda ou negociação aberta; quem só tem perdidos fica em "Ver mais".
+  const ativos = ranking.filter((r) => r.cotasVendidas > 0 || r.emNegociacao > 0);
+  const soPerdidos = ranking.filter((r) => !(r.cotasVendidas > 0 || r.emNegociacao > 0));
+  const visiveis = verTodos ? [...ativos, ...soPerdidos] : ativos;
+  // Vendas sem valor no Pipedrive, por responsável (aviso em laranja na linha do ranking).
+  const semValor = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const d of deals) if (d.status === "ganho" && d.valor == null && (selectedKey == null || d.cotaKey === selectedKey)) m.set(d.owner, (m.get(d.owner) ?? 0) + d.quantidade);
+    return m;
+  }, [deals, selectedKey]);
 
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -162,16 +175,21 @@ export function SponsorOwnersCard({
           ranking.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum negócio {cotaNome ? `de ${cotaNome} ` : ""}ainda.</p>
           ) : (
+            <>
+            {ativos.length === 0 && !verTodos && (
+              <p className="text-sm text-muted-foreground">Ninguém com venda ou negociação aberta {cotaNome ? `em ${cotaNome} ` : ""}agora.</p>
+            )}
             <ol className="space-y-0.5">
-              {ranking.map((r, i) => {
+              {visiveis.map((r, i) => {
                 const base = ordem === "valor" ? r.valorFechado : r.cotasVendidas;
                 const top = i === 0 && base > 0;
+                const inativo = i >= ativos.length;
                 return (
                   <li key={r.owner}>
                     <button
                       type="button"
                       onClick={() => setPainel(r.owner)}
-                      className={`group grid w-full grid-cols-[28px_1fr_auto] items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-secondary/60 ${top ? "bg-secondary/40" : ""}`}
+                      className={`group grid w-full grid-cols-[28px_1fr_auto] items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-secondary/60 ${top ? "bg-secondary/40" : ""} ${inativo ? "opacity-70" : ""}`}
                     >
                       <span className={`text-center text-sm tabular-nums ${top ? "font-bold text-foreground" : "font-medium text-muted-foreground"}`}>{i + 1}º</span>
                       <span className="min-w-0">
@@ -180,15 +198,27 @@ export function SponsorOwnersCard({
                           <span className="block h-full rounded-full bg-primary" style={{ width: `${(base / lider) * 100}%` }} />
                         </span>
                         <span className="mt-1 block truncate text-[11px] text-muted-foreground">
-                          {int(r.cotasVendidas)} {r.cotasVendidas === 1 ? "vendida" : "vendidas"} · {int(r.emNegociacao)} em negociação · {int(r.perdidos)} {r.perdidos === 1 ? "perdido" : "perdidos"}
+                          {int(r.cotasVendidas)} {r.cotasVendidas === 1 ? "vendida" : "vendidas"}
+                          {(semValor.get(r.owner) ?? 0) > 0 && <span className="text-warn"> ({int(semValor.get(r.owner) ?? 0)} sem valor no Pipedrive)</span>}
+                          {" "}· {int(r.emNegociacao)} em negociação · {int(r.perdidos)} {r.perdidos === 1 ? "perdido" : "perdidos"}
                         </span>
                       </span>
-                      <span className="text-right text-sm font-semibold tabular-nums">{ordem === "valor" ? brl(r.valorFechado) : `${int(r.cotasVendidas)} cotas`}</span>
+                      <span className="text-right text-sm font-semibold tabular-nums">
+                        {ordem === "valor" ? (r.valorFechado === 0 && (semValor.get(r.owner) ?? 0) > 0 ? <span className="text-warn">{brl(0)}</span> : brl(r.valorFechado)) : `${int(r.cotasVendidas)} cotas`}
+                      </span>
                     </button>
                   </li>
                 );
               })}
             </ol>
+            {soPerdidos.length > 0 && (
+              <button type="button" onClick={() => setVerTodos((v) => !v)} className="mt-2 px-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline">
+                {verTodos
+                  ? "Ver menos"
+                  : `Ver mais (${int(soPerdidos.length)} ${soPerdidos.length === 1 ? "pessoa" : "pessoas"} só com negócios perdidos)`}
+              </button>
+            )}
+            </>
           )
         ) : (
           <div className="max-h-[420px] overflow-auto">
@@ -218,7 +248,7 @@ export function SponsorOwnersCard({
                       <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{valor(d.valor)}</td>
                       <td className="max-w-[140px] truncate px-2 py-2 text-muted-foreground">{d.status === "negociacao" ? d.etapa ?? "—" : ""}</td>
                       <td className="whitespace-nowrap px-2 py-2 tabular-nums">{dia(d.data)}</td>
-                      <td className="max-w-[180px] px-2 py-2 text-muted-foreground">{d.status === "perdido" ? d.motivo ?? "sem motivo registrado" : ""}</td>
+                      <td className="max-w-[180px] px-2 py-2 text-muted-foreground">{d.status === "perdido" ? d.motivo ?? <SemMotivo /> : ""}</td>
                     </tr>
                   ))
                 )}
@@ -276,10 +306,11 @@ function OwnerSheet({ owner, nome, deals, cota, cotaNome, onClose }: { owner: st
                   <div className="text-[11px] text-muted-foreground">
                     {d.quantidade > 1 ? `${int(d.quantidade)}× ` : ""}{d.cota} ·{" "}
                     {aba === "ganho" && `fechado em ${dia(d.data)}`}
-                    {aba === "negociacao" && `${d.etapa ?? "Etapa não informada"} · ${d.diasNaEtapa == null ? "sem data" : `parado há ${int(d.diasNaEtapa)} ${d.diasNaEtapa === 1 ? "dia" : "dias"}${d.desdeCriacao ? " (desde a criação)" : ""}`}`}
+                    {aba === "negociacao" && <>{d.etapa ?? <span className="text-warn">sem etapa no Pipedrive</span>}</>}
+                    {aba === "negociacao" && ` · ${d.diasNaEtapa == null ? "sem data" : `parado há ${int(d.diasNaEtapa)} ${d.diasNaEtapa === 1 ? "dia" : "dias"}${d.desdeCriacao ? " (desde a criação)" : ""}`}`}
                     {aba === "perdido" && `perdido em ${dia(d.data)}`}
                   </div>
-                  {aba === "perdido" && <div className="mt-0.5 text-[11px] italic text-muted-foreground">{d.motivo ?? "sem motivo registrado"}</div>}
+                  {aba === "perdido" && <div className="mt-0.5 text-[11px] italic text-muted-foreground">{d.motivo ?? <SemMotivo />}</div>}
                 </div>
                 <div className="shrink-0 text-right font-semibold tabular-nums">{valor(d.valor)}</div>
               </li>
