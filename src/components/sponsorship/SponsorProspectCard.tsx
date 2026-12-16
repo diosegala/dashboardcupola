@@ -219,7 +219,7 @@ export function SponsorProspectCard({ data, responsavel, onResponsavel, metaAbor
             {data.canais.map((c) => (
               <div key={c.canal ?? "__sem"} className="space-y-1">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className={c.canal ? "min-w-0 truncate font-medium" : "min-w-0 truncate font-medium text-muted-foreground"}>{c.canal ?? "Sem canal no Pipedrive"}</span>
+                  <span className={c.canal ? "min-w-0 truncate font-medium" : "min-w-0 truncate font-medium text-warn"}>{c.canal ?? "Sem canal no Pipedrive"}</span>
                   <span className="shrink-0 font-semibold tabular-nums">
                     {int(c.negocios)} <span className="font-normal text-muted-foreground">{c.negocios === 1 ? "negócio" : "negócios"}</span>
                   </span>

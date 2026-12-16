@@ -58,7 +58,7 @@ export function SponsorMonthlyCard({ className, meses, temParcelas, exemplo }: P
           <p className="mt-1 text-xs text-muted-foreground">
             {brl(total)} em {totalCotas} {totalCotas === 1 ? "cota" : "cotas"}
             {melhor && melhor.valor > 0 && ` · melhor mês: ${rotuloMes(melhor.mes, true)} (${brl(melhor.valor)})`}
-            {semValor > 0 && <span className="italic"> · {semValor} {semValor === 1 ? "venda com" : "vendas com"} valor não informado</span>}
+            {semValor > 0 && <span className="text-warn"> · {semValor} {semValor === 1 ? "venda" : "vendas"} sem valor no Pipedrive</span>}
           </p>
         </div>
         <ChartLegend
@@ -131,7 +131,7 @@ function Dica({ active, payload }: any) {
       <div className="flex justify-between gap-4"><span>Fechado no mês</span><b className="tabular-nums">{brl(m.valor)}</b></div>
       <div className="flex justify-between gap-4 text-muted-foreground"><span>Cotas fechadas</span><span className="tabular-nums">{m.cotas}</span></div>
       {cotas.map((c) => (
-        <div key={c.nome} className="flex justify-between gap-4 pl-2 text-muted-foreground"><span>{c.nome} · {c.quantidade}</span><span className="tabular-nums">{c.valor > 0 ? brl(c.valor) : <i>valor não informado</i>}</span></div>
+        <div key={c.nome} className="flex justify-between gap-4 pl-2 text-muted-foreground"><span>{c.nome} · {c.quantidade}</span><span className="tabular-nums">{c.valor > 0 ? brl(c.valor) : <span className="text-warn">sem valor no Pipedrive</span>}</span></div>
       ))}
       <div className="mt-1 flex justify-between gap-4 border-t pt-1"><span>Acumulado</span><b className="tabular-nums">{brl(m.acumulado)}</b></div>
       {m.anoAnterior !== null && <div className="flex justify-between gap-4 text-muted-foreground"><span>Ano anterior no mês</span><span className="tabular-nums">{brl(m.anoAnterior)}</span></div>}
