@@ -81,6 +81,7 @@ export function EventSystemsConfig({ event, open, onClose }: { event: EventRow |
     if (error) return toast.error(traduzirErro(error));
     toast.success("Salvo. As telas deste evento já usam os novos valores.");
     qc.invalidateQueries({ queryKey: ["event_systems"] });
+    qc.invalidateQueries({ queryKey: ["event_systems_params"] });
     qc.invalidateQueries({ queryKey: ["sponsorship_config"] });
     qc.invalidateQueries({ queryKey: ["ticket_sales_all_time"] });
     qc.invalidateQueries({ queryKey: ["email_campaigns_edicao"] });

@@ -9,6 +9,7 @@ import { batchCalendar } from "@/lib/batchCalendar";
 import { batchCalendarVersion } from "@/hooks/useEventBatches";
 import { fetchAllPages } from "@/lib/fetchPages";
 import { parametrosDoEvento, type ParametrosEvento } from "@/lib/eventParams";
+import { lerSistemasDoEvento } from "@/lib/eventSystems";
 import { useAuth } from "@/hooks/useAuth";
 
 export interface DateRange {
@@ -181,18 +182,15 @@ async function fimDoEventoAnterior(slug: string, fim: string): Promise<string> {
 async function fetchInvoicedRaw(symplaEventId: string): Promise<InvoicedRaw> {
   const { data: ev } = await supabase.from("events").select("id, slug, name, end_date").eq("sympla_event_id", symplaEventId).maybeSingle();
   if (!ev) return null;
-  const [{ data: cfg }, inicioDoEvento] = await Promise.all([
-    supabase.from("sponsorship_config").select("crm_account, pipelines, field_mapping").eq("event_id", ev.id).maybeSingle(),
-    fimDoEventoAnterior(ev.slug, ev.end_date),
-  ]);
-  // Quem não lê a configuração (equipe de vendas) busca os ingressos ganhos sem filtrar a conta: o banco já só
-  // entrega negócios ganhos para a equipe. Sem conta configurada para o administrador, não há faturados.
-  const account = cfg?.crm_account?.trim() ?? null;
-  if (cfg && !account) return null;
+  const [sis, inicioDoEvento] = await Promise.all([lerSistemasDoEvento(ev.id), fimDoEventoAnterior(ev.slug, ev.end_date)]);
+  // Sem a função do banco, quem não lê a configuração (equipe de vendas) busca os ingressos ganhos sem filtrar a
+  // conta: o banco já só entrega negócios ganhos para a equipe. Evento configurado sem conta não tem faturados.
+  const account = sis.account;
+  if (sis.configurado && !account) return null;
   const daConta = <Q,>(q: Q): Q => (account ? (q as any).eq("crm_account", account) : q);
-  const funis = ((cfg?.pipelines as any[]) ?? []).filter((p) => p.represents === "ingressos").map((p) => Number(p.pipeline_pd_id));
+  const funis = sis.funisIngressos;
   // Produto de ingresso e sigla do evento (padrão Summit). Sem parâmetros, não há como reconhecer os faturados.
-  const params = parametrosDoEvento(ev.name, (cfg?.field_mapping as any)?._config?.evento);
+  const params = parametrosDoEvento(ev.name, sis.evento);
   if (!params) return null;
   const inicio = `${inicioDoEvento}T23:59:59`;
   const fim = `${ev.end_date}T23:59:59`;
