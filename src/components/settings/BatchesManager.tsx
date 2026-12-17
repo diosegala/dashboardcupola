@@ -1,4 +1,4 @@
-import { casasDecimais, lerNumeroBr } from "@/lib/numeroBr";
+import { casasDecimais, lerNumeroBr, mascaraNumeroBr, numeroParaCampo } from "@/lib/numeroBr";
 import { Fragment, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, Trash2 } from "lucide-react";
@@ -26,7 +26,7 @@ const num = (v: string) => {
   if (n === null || casasDecimais(v) > 2) throw new Error(`Preço "${v}" não foi entendido. Use ponto para milhar e vírgula para os centavos, como 1.229,90.`);
   return n;
 };
-const mostrar = (n: unknown) => (n != null ? String(n).replace(".", ",") : "");
+const mostrar = numeroParaCampo;
 
 interface Linha {
   id?: string;
@@ -161,7 +161,7 @@ export function BatchesManager({ event, open, onClose }: { event: EventRow | nul
                       {CAMPOS_PRECO.map((c) => (
                         <label key={c.campo} className="text-[11px] text-muted-foreground">
                           {c.rotulo}
-                          <Input inputMode="decimal" placeholder="R$" className="mt-0.5 h-8" value={l.precos[c.campo]} onChange={(e) => mudaPreco(i, c.campo, e.target.value.replace(/[^\d.,]/g, ""))} />
+                          <Input inputMode="decimal" placeholder="R$" className="mt-0.5 h-8" value={l.precos[c.campo]} onChange={(e) => mudaPreco(i, c.campo, mascaraNumeroBr(e.target.value))} />
                         </label>
                       ))}
                     </div>
@@ -180,7 +180,7 @@ export function BatchesManager({ event, open, onClose }: { event: EventRow | nul
         <div className="flex items-end gap-2 border-t pt-3">
           <label className="text-xs text-muted-foreground">
             Preço da pré-venda (fora dos lotes)
-            <Input inputMode="decimal" placeholder="R$" className="mt-1 h-9 w-[160px]" value={preVenda} onChange={(e) => setPreVenda(e.target.value.replace(/[^\d.,]/g, ""))} />
+            <Input inputMode="decimal" placeholder="R$" className="mt-1 h-9 w-[160px]" value={preVenda} onChange={(e) => setPreVenda(mascaraNumeroBr(e.target.value))} />
           </label>
           <Button size="icon" variant="ghost" aria-label="Salvar preço da pré-venda" disabled={!eventId || salvarPreVenda.isPending} onClick={() => salvarPreVenda.mutate()}>
             <Save className="h-4 w-4" />

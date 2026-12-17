@@ -13,7 +13,7 @@ import type { GoalDef } from "@/lib/goalMetrics";
 import { CANAIS, canalDaMeta } from "@/lib/salesChannel";
 import { batchOf, batchOrder, lotesParaLista, PRE_VENDA } from "@/lib/batches";
 import { cn } from "@/lib/utils";
-import { casasDecimais, lerNumeroBr } from "@/lib/numeroBr";
+import { casasDecimais, lerNumeroBr, mascaraNumeroBr, numeroParaCampo } from "@/lib/numeroBr";
 
 export interface GoalEditorValues {
   target_value: number;
@@ -78,7 +78,7 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
 
   useEffect(() => {
     if (!open) return;
-    setValor(goal ? String(Number(goal.target_value)).replace(".", ",") : "");
+    setValor(goal ? numeroParaCampo(goal.target_value) : "");
     setDe(goal?.period_start ?? dia(new Date()));
     setAte(goal?.period_end ?? (def?.scope === "periodo" ? dia(endOfWeek(new Date(), { weekStartsOn: 4 })) : eventEnd));
     setLote(goal?.ticket_type ?? null);
@@ -225,8 +225,9 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
                 id="meta-valor"
                 inputMode="decimal"
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
-                placeholder={def.unit === "pct" ? "Ex.: 2,5" : def.unit === "brl" ? "Ex.: 500000" : "Ex.: 2000"}
+                // Máscara ao digitar: pontos de milhar automáticos e casas limitadas (2 em reais e %, nenhuma em contagens).
+                onChange={(e) => setValor(mascaraNumeroBr(e.target.value, def.unit === "num" ? 0 : 2))}
+                placeholder={def.unit === "pct" ? "Ex.: 2,5" : def.unit === "brl" ? "Ex.: 500.000,00" : "Ex.: 2.000"}
                 className={cn(def.unit === "brl" && "pl-10", def.unit === "pct" && "pr-9")}
                 autoFocus
               />
