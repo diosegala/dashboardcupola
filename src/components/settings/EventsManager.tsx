@@ -284,6 +284,9 @@ export function EventsManager({ users }: { users: UserOption[] }) {
                   <Input id="ev-end" type="date" required value={form.end_date} onChange={(e) => set({ end_date: e.target.value })} />
                 </div>
               </div>
+              {form.start_date && form.end_date && form.end_date < form.start_date && (
+                <p className="-mt-2 text-xs text-destructive">O último dia precisa ser igual ou depois da abertura.</p>
+              )}
               <div className="grid gap-3">
                 <div className="grid gap-1.5">
                   <Label htmlFor="ev-sympla">Evento na Sympla</Label>
@@ -318,7 +321,7 @@ export function EventsManager({ users }: { users: UserOption[] }) {
                       id="ev-sympla"
                       value={form.sympla_event_id}
                       placeholder={symplaEvents.isLoading ? "Carregando eventos da Sympla…" : "ID do evento na Sympla"}
-                      onChange={(e) => set({ sympla_event_id: e.target.value })}
+                      onChange={(e) => set({ sympla_event_id: e.target.value.replace(/\D/g, "") })}
                     />
                   )}
                 </div>
@@ -327,7 +330,7 @@ export function EventsManager({ users }: { users: UserOption[] }) {
                 <Button type="button" variant="outline" onClick={() => setForm(null)}>
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={saveEvent.isPending}>
+                <Button type="submit" disabled={saveEvent.isPending || (!!form.start_date && !!form.end_date && form.end_date < form.start_date)}>
                   Salvar
                 </Button>
               </DialogFooter>

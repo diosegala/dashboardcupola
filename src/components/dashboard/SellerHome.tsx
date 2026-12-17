@@ -17,7 +17,8 @@ export function SellerHome() {
   const vendas = useAllTimeTicketSales(event.sympla_event_id ?? "");
   const meusCupons = useMyTeamCoupons();
 
-  const ranking = useMemo(() => buildTeamRanking(splitTickets(vendas.data ?? []).paying), [vendas.data]);
+  // Mesma base do ranking em Comercial e Cupons (pagantes e visitas avulsas, que somam valor e não ingresso).
+  const ranking = useMemo(() => buildTeamRanking(splitTickets(vendas.data ?? []).financial), [vendas.data]);
   const eu = useMemo(() => findMe(ranking, meusCupons.data ?? [], profile?.name), [ranking, meusCupons.data, profile?.name]);
   const primeiroNome = firstName(profile?.name, user?.email);
 

@@ -38,11 +38,15 @@ interface Linha {
 }
 
 // Problemas de datas: término antes do início, período sobreposto a outro lote ou data faltando.
-function problemas(linhas: Linha[]) {
+// Problemas de cada lote. Qualquer um deles impede salvar a linha.
+function problemas(linhas: Linha[], fimDoEvento?: string | null) {
   const p = new Map<number, string>();
   linhas.forEach((l, i) => {
+    const precoRuim = Object.values(l.precos).find((v) => v.trim() && (lerNumeroBr(v) === null || casasDecimais(v) > 2));
     if (!l.start_date || !l.end_date) p.set(i, "Falta data");
     else if (l.end_date < l.start_date) p.set(i, "Término antes do início");
+    else if (fimDoEvento && l.end_date > fimDoEvento) p.set(i, "Termina depois do evento");
+    else if (precoRuim) p.set(i, `Preço "${precoRuim}" inválido`);
     else {
       const outro = linhas.find((o, j) => j !== i && o.start_date && o.end_date && o.start_date <= l.end_date && l.start_date <= o.end_date);
       if (outro) p.set(i, `Sobrepõe ${outro.name || "outro lote"}`);
@@ -97,7 +101,7 @@ export function BatchesManager({ event, open, onClose }: { event: EventRow | nul
     onError: (e: Error) => toast.error(traduzirErro(e)),
   });
   const muda = (i: number, campo: keyof Linha, v: string) => setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, [campo]: v } : l)));
-  const avisos = problemas(linhas);
+  const avisos = problemas(linhas, event?.end_date);
   const proximo = linhas.length ? Math.max(...linhas.map((l) => l.sort_order)) + 1 : 0;
 
   return (
@@ -129,8 +133,8 @@ export function BatchesManager({ event, open, onClose }: { event: EventRow | nul
                   <TableCell><Input type="date" className="h-9 w-[160px]" value={l.end_date} onChange={(e) => muda(i, "end_date", e.target.value)} /></TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-2">
-                      {avisos.get(i) && <span className="text-xs text-warn">{avisos.get(i)}</span>}
-                      <Button size="icon" variant="ghost" aria-label="Salvar lote" disabled={!l.name.trim() || salvar.isPending} onClick={() => salvar.mutate(l)}>
+                      {avisos.get(i) && <span className="text-xs text-destructive">{avisos.get(i)}</span>}
+                      <Button size="icon" variant="ghost" aria-label="Salvar lote" title={avisos.get(i) ? `Corrija antes de salvar: ${avisos.get(i)}` : undefined} disabled={!l.name.trim() || avisos.has(i) || salvar.isPending} onClick={() => salvar.mutate(l)}>
                         <Save className="h-4 w-4" />
                       </Button>
                       {l.id ? (
@@ -182,7 +186,7 @@ export function BatchesManager({ event, open, onClose }: { event: EventRow | nul
             Preço da pré-venda (fora dos lotes)
             <Input inputMode="decimal" placeholder="R$" className="mt-1 h-9 w-[160px]" value={preVenda} onChange={(e) => setPreVenda(mascaraNumeroBr(e.target.value))} />
           </label>
-          <Button size="icon" variant="ghost" aria-label="Salvar preço da pré-venda" disabled={!eventId || salvarPreVenda.isPending} onClick={() => salvarPreVenda.mutate()}>
+          <Button size="icon" variant="ghost" aria-label="Salvar preço da pré-venda" disabled={!eventId || salvarPreVenda.isPending || (!!preVenda.trim() && (lerNumeroBr(preVenda) === null || casasDecimais(preVenda) > 2))} onClick={() => salvarPreVenda.mutate()}>
             <Save className="h-4 w-4" />
           </Button>
         </div>
