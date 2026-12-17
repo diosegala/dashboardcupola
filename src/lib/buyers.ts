@@ -184,6 +184,22 @@ class UnionFind {
   }
 }
 
+// Empresas da pessoa: a da compra mais recente primeiro; grafias da mesma empresa ("Imoveis"/"Imóveis", com ou sem
+// "Ltda") viram uma só, escrita como na compra mais recente e sem palavra repetida ("Ltda Ltda").
+function empresasDaPessoa(recs: { company: string | null; event: EventRef }[]): string[] {
+  const grupos = new Map<string, string[]>();
+  [...recs]
+    .sort((a, b) => String(b.event.endDate ?? "").localeCompare(String(a.event.endDate ?? "")))
+    .forEach((r) => {
+      if (!r.company?.trim()) return;
+      const nome = titleCase(r.company.replace(/\s+/g, " ").trim().replace(/\b(\p{L}+)(\s+\1\b)+/giu, "$1"));
+      if (!nome) return;
+      const k = normCompany(nome) ?? strip(nome).toLowerCase();
+      grupos.set(k, [...(grupos.get(k) ?? []), nome]);
+    });
+  return [...grupos.values()].map((nomes) => nomes[0]);
+}
+
 function mostCommon(values: (string | null)[]): string | null {
   const count = new Map<string, number>();
   values.forEach((v) => v && count.set(v, (count.get(v) || 0) + 1));
@@ -206,15 +222,62 @@ export function buildBuyers(rowsByEvent: { event: EventRef; rows: DetailRow[] }[
     );
   });
 
+  // Contato compartilhado: e-mail ou telefone usado por 3 ou mais primeiros nomes diferentes (ex.: quem da equipe
+  // inscreveu várias pessoas com o próprio e-mail). Não é de ninguém em particular, então não junta pessoas.
+  // Conta o primeiro nome para não separar a mesma pessoa escrita de jeitos diferentes ("Ana Souza", "Ana P. Souza").
+  const nomesPorContato = new Map<string, Set<string>>();
+  records.forEach((r) => {
+    const n = normName(r.name)?.split(" ")[0];
+    if (!n) return;
+    [normEmail(r.email) && `e:${normEmail(r.email)}`, normPhone(r.phone) && `t:${normPhone(r.phone)}`].forEach((k) => {
+      if (k) nomesPorContato.set(k, (nomesPorContato.get(k) ?? new Set()).add(n));
+    });
+  });
+  const compartilhado = (k: string | null) => !!k && (nomesPorContato.get(k)?.size ?? 0) >= 3;
+
+  // Comprador com contato compartilhado que não é um dos participantes do pedido (ex.: "Anfitrião - Contato"): é só o
+  // contato do pedido, não uma pessoa a mais. Vai junto com o primeiro participante do mesmo pedido e mesmo e-mail,
+  // sem dar nome à pessoa.
+  const anexar = new Map<number, number>();
+  const pedidoDe = (r: RawRecord) => `${r.event.slug}|${r.orderId}`;
+  const participantes = new Map<string, { i: number; email: string | null; nome: string | null }[]>();
+  records.forEach((r, i) => {
+    if (r.role !== "participante") return;
+    participantes.set(pedidoDe(r), [...(participantes.get(pedidoDe(r)) ?? []), { i, email: normEmail(r.email), nome: normName(r.name) }]);
+  });
+  records.forEach((r, i) => {
+    const email = normEmail(r.email);
+    if (r.role !== "comprador" || !email || !compartilhado(`e:${email}`) || r.cpf) return;
+    const doPedido = (participantes.get(pedidoDe(r)) ?? []).filter((p) => p.email === email);
+    if (!doPedido.length) return;
+    const nome = normName(r.name);
+    const partes = nome?.split(" ") ?? [];
+    const mesmaPessoa = doPedido.some((p) => {
+      const q = p.nome?.split(" ") ?? [];
+      return partes.length >= 2 && q.length >= 2 && q[0] === partes[0] && q[q.length - 1] === partes[partes.length - 1];
+    });
+    if (mesmaPessoa) return;
+    anexar.set(i, doPedido[0].i);
+    r.name = null;
+  });
+
   // Pessoas: juntam por e-mail, CPF, telefone ou nome completo.
   const uf = new UnionFind();
   const byKey = new Map<string, number>();
-  records.forEach((r) => {
-    const i = uf.add();
+  records.forEach((r, i) => {
+    uf.add();
+    if (anexar.has(i)) return;
+    const email = normEmail(r.email) ? `e:${normEmail(r.email)}` : null;
+    const fone = normPhone(r.phone) ? `t:${normPhone(r.phone)}` : null;
+    // No contato compartilhado, junta só quem tem o mesmo primeiro nome e o mesmo último sobrenome (a própria pessoa
+    // que inscreveu os outros, escrita de jeitos diferentes), nunca as outras pessoas inscritas com ele.
+    const partes = normName(r.name)?.split(" ") ?? [];
+    const assinatura = partes.length >= 2 ? `|${partes[0]}|${partes[partes.length - 1]}` : null;
+    const doContato = (k: string | null) => (!k ? null : !compartilhado(k) ? k : assinatura ? k + assinatura : null);
     const keys = [
-      normEmail(r.email) && `e:${normEmail(r.email)}`,
+      doContato(email),
       r.cpf && `c:${r.cpf}`,
-      normPhone(r.phone) && `t:${normPhone(r.phone)}`,
+      doContato(fone),
       normName(r.name) && `n:${normName(r.name)}`,
     ].filter(Boolean) as string[];
     keys.forEach((k) => {
@@ -223,6 +286,8 @@ export function buildBuyers(rowsByEvent: { event: EventRef; rows: DetailRow[] }[
       else uf.union(i, j);
     });
   });
+
+  anexar.forEach((participante, comprador) => uf.union(comprador, participante));
 
   const groups = new Map<number, RawRecord[]>();
   records.forEach((r, i) => {
@@ -246,7 +311,7 @@ export function buildBuyers(rowsByEvent: { event: EventRef; rows: DetailRow[] }[
       emails: Array.from(new Set(recs.map((r) => normEmail(r.email)).filter(Boolean) as string[])),
       phones: Array.from(new Set(recs.map((r) => normPhone(r.phone)).filter(Boolean) as string[])),
       cpf: mostCommon(recs.map((r) => r.cpf)),
-      companies: Array.from(new Set(recs.map((r) => r.company && titleCase(r.company)).filter(Boolean) as string[])),
+      companies: empresasDaPessoa(recs),
       events,
       recurring: Object.keys(events).length >= 2,
     };
