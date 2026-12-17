@@ -1,3 +1,4 @@
+import { casasDecimais, lerNumeroBr } from "@/lib/numeroBr";
 import { Fragment, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, Trash2 } from "lucide-react";
@@ -18,7 +19,14 @@ import { CAMPOS_PRECO } from "@/lib/lotPricing";
 
 type Precos = Record<(typeof CAMPOS_PRECO)[number]["campo"], string>;
 const vazio = () => Object.fromEntries(CAMPOS_PRECO.map((c) => [c.campo, ""])) as Precos;
-const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
+// Preço digitado no jeito brasileiro (1.229 ou 1.229,90). Valor ambíguo não é gravado: a tela avisa.
+const num = (v: string) => {
+  if (v.trim() === "") return null;
+  const n = lerNumeroBr(v);
+  if (n === null || casasDecimais(v) > 2) throw new Error(`Preço "${v}" não foi entendido. Use ponto para milhar e vírgula para os centavos, como 1.229,90.`);
+  return n;
+};
+const mostrar = (n: unknown) => (n != null ? String(n).replace(".", ",") : "");
 
 interface Linha {
   id?: string;
@@ -54,7 +62,7 @@ export function BatchesManager({ event, open, onClose }: { event: EventRow | nul
     setLinhas(
       (data ?? [])
         .filter((b) => b.event_id === eventId)
-        .map((b) => ({ id: b.id, name: b.name, start_date: b.start_date ?? "", end_date: b.end_date ?? "", sort_order: b.sort_order ?? 0, precos: Object.fromEntries(CAMPOS_PRECO.map((c) => [c.campo, (b as any)[c.campo] != null ? String((b as any)[c.campo]) : ""])) as Precos })),
+        .map((b) => ({ id: b.id, name: b.name, start_date: b.start_date ?? "", end_date: b.end_date ?? "", sort_order: b.sort_order ?? 0, precos: Object.fromEntries(CAMPOS_PRECO.map((c) => [c.campo, mostrar((b as any)[c.campo])])) as Precos })),
     );
   }, [data, eventId, open]);
 
@@ -79,7 +87,7 @@ export function BatchesManager({ event, open, onClose }: { event: EventRow | nul
 
   const mudaPreco = (i: number, campo: keyof Precos, v: string) => setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, precos: { ...l.precos, [campo]: v } } : l)));
   const [preVenda, setPreVenda] = useState("");
-  useEffect(() => { setPreVenda((event as any)?.presale_price != null ? String((event as any).presale_price) : ""); }, [event, open]);
+  useEffect(() => { setPreVenda(mostrar((event as any)?.presale_price)); }, [event, open]);
   const salvarPreVenda = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("events").update({ presale_price: num(preVenda) } as any).eq("id", eventId);
