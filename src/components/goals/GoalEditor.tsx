@@ -121,6 +121,7 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
     !!ate &&
     ate >= de &&
     !depoisDoEvento &&
+    !foraDoLote &&
     (def.scope !== "lote" || !!lote) &&
     (def.scope !== "cota" || !!cota) &&
     (!porCanal || (!!lote && CANAIS.some((c) => c === cota))) &&
@@ -276,8 +277,8 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
           {ate && de && ate < de && <p className="text-xs text-destructive">A data final precisa ser depois da inicial.</p>}
           {depoisDoEvento && <p className="text-xs text-destructive">A meta termina depois do fim do evento ({eventEnd.split("-").reverse().join("/")}).</p>}
           {foraDoLote && loteDatas && (
-            <p className="text-xs text-warn">
-              O {lote} vai de {loteDatas.start_date!.split("-").reverse().join("/")} a {loteDatas.end_date!.split("-").reverse().join("/")}; confira as datas.
+            <p className="text-xs text-destructive">
+              A meta do {lote} fica dentro das datas do lote: {loteDatas.start_date!.split("-").reverse().join("/")} a {loteDatas.end_date!.split("-").reverse().join("/")}.
             </p>
           )}
 
