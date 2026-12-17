@@ -94,7 +94,7 @@ export function EmailSalesBadge({ bucket, onClick }: { bucket: EmailSalesBucket;
             estimada ? "border border-dashed border-ok/60 text-ok hover:bg-ok-bg/50" : "bg-ok-bg text-ok hover:brightness-95",
           )}
         >
-          {int(bucket.ingressos)} {bucket.ingressos === 1 ? "venda" : "vendas"}
+          {int(bucket.ingressos)} {bucket.ingressos === 1 ? "ingresso" : "ingressos"}
           {estimada && <span className="font-normal opacity-80">· ligação estimada</span>}
         </button>
       </TooltipTrigger>

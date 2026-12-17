@@ -103,7 +103,7 @@ export function BusinessDaysView({ paidByDay, internoByDay = {}, firstSaleDate, 
       </div>
 
       <p className="mb-2 text-xs text-muted-foreground">
-        {int(total)} vendas em {int(data.length)} dias úteis{temInterno && <> ({int(total - totalInterno)} Sympla · {int(totalInterno)} faturado interno)</>}{requiredPace !== null && <> · {int(diasNoRitmo)} {diasNoRitmo === 1 ? "dia" : "dias"} no ritmo</>}{totalAnterior !== null && <> · {rotulo} nos mesmos dias: {int(totalAnterior)}</>}
+        {int(total)} {total === 1 ? "ingresso" : "ingressos"} em {int(data.length)} dias úteis{temInterno && <> ({int(total - totalInterno)} Sympla · {int(totalInterno)} faturado interno)</>}{requiredPace !== null && <> · {int(diasNoRitmo)} {diasNoRitmo === 1 ? "dia" : "dias"} no ritmo</>}{totalAnterior !== null && <> · {rotulo} nos mesmos dias: {int(totalAnterior)}</>}
       </p>
 
       <ResponsiveContainer width="100%" height={240}>
