@@ -144,7 +144,7 @@ export function SalesStatement({ tickets, pedidosSemIngresso = [] }: { tickets: 
                 `${int(canceladas)} canceladas · não contam na receita`
               ) : (
                 <>
-                  Pago: {int(pagas.length)} vendas · {int(ingressos)} participantes · {brl(receita)}
+                  Pago: {int(pagas.length)} {pagas.length === 1 ? "pedido" : "pedidos"} · {int(ingressos)} {ingressos === 1 ? "ingresso" : "ingressos"} · {brl(receita)}
                   {situacao === "todos" && aguardando.length > 0 && (
                     <>
                       {" · "}<span className="font-medium text-accent-text">+{int(aguardando.length)} aguardando pagamento ({brl(valorAguardando)})</span>
@@ -234,7 +234,7 @@ export function SalesStatement({ tickets, pedidosSemIngresso = [] }: { tickets: 
                             </Tooltip>
                           )}
                           {v.data ? format(new Date(v.data), "dd/MM/yyyy") : "—"}
-                          {v.vendas && <span>{int(v.vendas.length)} vendas</span>}
+                          {v.vendas && <span>{int(v.vendas.length)} pedidos</span>}
                         </span>
                       </span>
                       <span className="min-w-0 break-words text-left" title={v.ingressos}>{v.ingressos}</span>

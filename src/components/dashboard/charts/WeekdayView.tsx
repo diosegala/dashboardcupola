@@ -67,9 +67,9 @@ export function WeekdayView({ tickets }: WeekdayViewProps) {
               <Tooltip
                 cursor={{ fill: "hsl(var(--secondary))" }}
                 contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--line-strong))", borderRadius: 10, fontSize: 12 }}
-                formatter={(v: number) => [`${v.toLocaleString("pt-BR")} vendas (${fmtPct(pct(v, atual.total))})`, "Vendas"]}
+                formatter={(v: number) => [`${v.toLocaleString("pt-BR")} ingressos (${fmtPct(pct(v, atual.total))})`, "Ingressos"]}
               />
-              <Bar dataKey="vendas" name="Vendas" radius={[6, 6, 0, 0]} animationDuration={900}>
+              <Bar dataKey="vendas" name="Ingressos" radius={[6, 6, 0, 0]} animationDuration={900}>
                 {data.map((d, i) => (
                   <Cell key={d.day} fill={MONDAY_FIRST[i] === melhor ? "hsl(var(--primary))" : "hsl(var(--data-blue))"} />
                 ))}
