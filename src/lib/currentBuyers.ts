@@ -2,7 +2,7 @@
 // Pedido com participantes nomeados vira uma linha por pessoa; pedido ainda sem nomes (a Sympla repete o nome
 // de quem comprou em todos os ingressos) vira uma linha só, com a quantidade.
 
-import { titleCase, type DetailRow, type EventRef, type Person, type Role } from "./buyers";
+import { ehNomeGenerico, titleCase, type DetailRow, type EventRef, type Person, type Role } from "./buyers";
 import { personBySeller } from "./coupons";
 
 export interface BuyerLine {
@@ -116,7 +116,9 @@ export function currentBuyers(rows: DetailRow[], invoiced: InvoicedTicket[], red
   const linhas: BuyerLine[] = [];
   for (const [pedido, rs] of pedidos) {
     const o = rs[0].order_data;
-    const comprador = titleCase(nomeDe(o?.buyer_first_name, o?.buyer_last_name)) || "Sem nome";
+    // Pedido incluído à mão vem com comprador "Adicionado manualmente": vale o nome de quem participa.
+    const nomeComprador = nomeDe(o?.buyer_first_name, o?.buyer_last_name);
+    const comprador = titleCase(ehNomeGenerico(nomeComprador) ? nomeDe(rs[0].participant_data?.first_name, rs[0].participant_data?.last_name) : nomeComprador) || "Sem nome";
     const cupom = limpaCupom(rs.find((r) => r.participant_data?.coupon)?.participant_data?.coupon);
     if (semNomes(rs, comprador)) {
       linhas.push({ id: `s-${pedido}`, nome: comprador, empresa: empresaDe(rs[0].participant_data, o), ingressos: rs.length, origem: "Sympla", nominal: false, cupom });

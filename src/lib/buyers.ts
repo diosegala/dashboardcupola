@@ -81,8 +81,17 @@ export function normEmail(e: unknown): string | null {
   return v.includes("@") ? v : null;
 }
 
+// Textos que a Sympla e as planilhas põem no lugar do nome (ex.: comprador "Adicionado manualmente" de quem foi
+// incluído à mão). Não são nome de ninguém: não aparecem como nome nem juntam pessoas diferentes.
+const NOMES_GENERICOS = /^(adicionado manualmente|comprador nao informado|nao informado|sem nome|participante|teste)$/;
+export function ehNomeGenerico(n: unknown): boolean {
+  const v = strip(String(n ?? "")).toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  return NOMES_GENERICOS.test(v);
+}
+
 export function normName(n: unknown): string | null {
   const v = strip(String(n ?? "")).toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (NOMES_GENERICOS.test(v)) return null;
   return v.split(" ").length >= 2 ? v : null;
 }
 
@@ -143,7 +152,7 @@ function toRecords(row: DetailRow, event: EventRef): RawRecord[] {
       event,
       role: "comprador",
       orderId,
-      name: [o.buyer_first_name, o.buyer_last_name].filter(Boolean).join(" ") || inv.client_name || null,
+      name: [[o.buyer_first_name, o.buyer_last_name].filter(Boolean).join(" "), inv.client_name].find((n) => n && !ehNomeGenerico(n)) || null,
       email: o.buyer_email ?? null,
       cpf: doc.cpf,
       cnpj: doc.cnpj,
@@ -296,7 +305,7 @@ export function pendingOrders(rows: DetailRow[]) {
     const orderId = String(o?.id ?? p?.order_id ?? row.sympla_order_id);
     const atual = map.get(orderId) ?? {
       orderId,
-      buyer: [o?.buyer_first_name, o?.buyer_last_name].filter(Boolean).join(" ") || [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "Sem nome",
+      buyer: [[o?.buyer_first_name, o?.buyer_last_name].filter(Boolean).join(" "), [p?.first_name, p?.last_name].filter(Boolean).join(" ")].find((n) => n && !ehNomeGenerico(n)) || "Sem nome",
       email: o?.buyer_email ?? p?.email ?? null,
       status,
       date: o?.order_date ?? p?.order_date ?? null,
