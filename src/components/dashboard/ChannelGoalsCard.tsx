@@ -21,6 +21,7 @@ const EVENTO = "__evento";
 
 export const REGRAS_CANAL =
   "Como cada venda ganha um canal: 1) faturado interno conta para a Equipe CUPOLA, para BDR quando a vendedora é a Letícia Bello, para Imobi Report quando o vendedor é a Imobi (ou 100 Mais) ou para Associações e Redes quando é venda institucional (ex.: UNA); " +
+  "na Sympla, cupom institucional de rede ou associação (ex.: NETIMOVEIS20) é Associações e Redes, mesmo vindo por link; " +
   "2) na Sympla, o link parametrizado (UTMs) decide, mesmo quando a compra usou cupom; todo link com \"bdr\" é BDR; " +
   "3) sem link, ou com link que não identifica o canal, o cupom decide: cupons da Letícia Bello (exceto LETICIAA5) são BDR, cupons da Imobi e da campanha 100MAIS são Imobi Report, cupons com o nome de uma empresa que fechou patrocínio são Patrocinadores e os cupons nominais da equipe são Equipe CUPOLA; " +
   "4) link de parceria marcado com \"isabelle\" (ex.: Vale do Minho), sem cupom da equipe nem de patrocinador, é Atendimento Educação; " +

@@ -1,7 +1,7 @@
 import type { Ticket } from "@/hooks/useCommercialMetrics";
 import { cupomImobi, normalizeCode, parseCoupon, personBySeller } from "@/lib/coupons";
 import { chave } from "@/lib/invoicedTickets";
-import { canalDoNegocio, negociosDoCanal } from "@/lib/channelDeals";
+import { canalDoCupomInstitucional, canalDoNegocio, cuponsDoCanal, negociosDoCanal } from "@/lib/channelDeals";
 
 // Canais do planejamento, na ordem do card. "Sem canal identificado" fica fora das metas.
 export const CANAIS = [
@@ -92,6 +92,8 @@ function canalDoLink(source: string, medium: string): string | null {
 export function canalDe(t: Ticket): string {
   const institucional = canalDoNegocio(t);
   if (institucional) return institucional;
+  const cupomInstitucional = canalDoCupomInstitucional(t);
+  if (cupomInstitucional) return cupomInstitucional;
   if (t.source === "pipedrive") return vendedorBello(t.seller ?? t.seller_name) ? "BDR" : "Equipe CUPOLA";
   const doLink = canalDoLink(texto(t.utm_source), texto(t.utm_medium));
   if (doLink) return doLink;
@@ -108,7 +110,7 @@ export function canalDe(t: Ticket): string {
 
 // O que compõe cada canal que junta mais de uma fonte: texto do "i" no card Vendas por canal.
 // SEMPRE que uma regra acima (canalDoLink, canalDe, cupomImobi, canalDoNegocio) ganhar uma fonte nova, atualize aqui.
-// Negócios institucionais entram sozinhos, pela lista NEGOCIOS_INSTITUCIONAIS.
+// Negócios e cupons institucionais entram sozinhos, pelas listas NEGOCIOS_INSTITUCIONAIS e CUPONS_INSTITUCIONAIS.
 const FONTES_DO_CANAL: Record<string, string[]> = {
   BDR: [
     "Faturados no Pipedrive com a Letícia Bello como vendedora",
@@ -141,7 +143,7 @@ const FONTES_DO_CANAL: Record<string, string[]> = {
 
 // Texto do "i" do canal, uma fonte por linha; null quando o canal não tem fontes listadas (fica sem "i").
 export function fontesDoCanal(canal: string): string | null {
-  const fontes = [...(FONTES_DO_CANAL[canal] ?? []), ...negociosDoCanal(canal).map((n) => `Faturado institucional: ${n}`)];
+  const fontes = [...(FONTES_DO_CANAL[canal] ?? []), ...negociosDoCanal(canal).map((n) => `Faturado institucional: ${n}`), ...cuponsDoCanal(canal).map((n) => `Cupom institucional: ${n}`)];
   return fontes.length ? fontes.map((f) => `• ${f}`).join("\n") : null;
 }
 

@@ -29,3 +29,19 @@ describe("venda institucional da UNA (#38696)", () => {
     expect(kariny?.vendas).toBe(7);
   });
 });
+
+describe("cupom institucional da Netimóveis (NETIMOVEIS20)", () => {
+  const sympla = (extra: Partial<Ticket> = {}): Ticket =>
+    ({ source: "sympla", quantity: 1, total_price: 1753.31, ticket_type: "Lote 2 | VIP (dias 20 e 21)", sold_at: "2026-12-17T15:52:07Z", status: "APPROVED", coupon_code: "20.00% - NETIMOVEIS20", ...extra }) as Ticket;
+
+  it("vai para Associações e Redes com ou sem o link de parceria", () => {
+    expect(canalDe(sympla())).toBe("Associações e Redes");
+    expect(canalDe(sympla({ utm_source: "netimoveis20", utm_medium: "isabelle" }))).toBe("Associações e Redes");
+    expect(canalDe(sympla({ coupon_code: "10.00% - NETIMOVEIS" }))).toBe("Associações e Redes");
+  });
+
+  it("outros cupons e o link de parceria sem cupom seguem como antes", () => {
+    expect(canalDe(sympla({ coupon_code: "10.00% - NETIMOVEISX" }))).not.toBe("Associações e Redes");
+    expect(canalDe(sympla({ coupon_code: null, utm_medium: "isabelle" }))).toBe("Atendimento Educação");
+  });
+});
