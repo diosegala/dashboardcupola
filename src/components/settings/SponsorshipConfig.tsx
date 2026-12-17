@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Chip } from "@/components/Chip";
 import { InfoTip } from "@/components/InfoTip";
+import { lerNumeroBr, mascaraNumeroBr, numeroParaCampo } from "@/lib/numeroBr";
 
 // Rótulo com o "i" ao lado.
 function Lbl({ text, info, htmlFor }: { text: string; info: string; htmlFor?: string }) {
@@ -67,7 +68,12 @@ function Block({ title, info, children, actions }: { title: string; info: string
   );
 }
 
-const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
+// Números inteiros digitados com máscara brasileira (30.000): pontos de milhar automáticos, sem vírgula.
+// O campo numérico do navegador lia "30.000" como 30; aqui só entram dígitos.
+const numOrNull = (v: string) => {
+  const t = mascaraNumeroBr(v, 0);
+  return t ? lerNumeroBr(t) : null;
+};
 
 interface Props {
   event: EventRow | null;
@@ -253,7 +259,7 @@ export function SponsorshipConfig({ event, open, onClose }: Props) {
                       return (
                         <TableRow key={q.key}>
                           <TableCell>
-                            <Input type="number" min={1} aria-label="Ordem da cota" value={q.order} onChange={(e) => patch({ order: Number(e.target.value) || 1 })} />
+                            <Input inputMode="numeric" aria-label="Ordem da cota" value={numeroParaCampo(q.order)} onChange={(e) => patch({ order: numOrNull(e.target.value) || 1 })} />
                           </TableCell>
                           <TableCell>
                             <span className="font-medium">{q.name}</span>
@@ -264,10 +270,10 @@ export function SponsorshipConfig({ event, open, onClose }: Props) {
                             )}
                           </TableCell>
                           <TableCell>
-                            <Input type="number" min={0} aria-label="Valor de referência" value={q.list_price ?? ""} onChange={(e) => patch({ list_price: numOrNull(e.target.value) })} />
+                            <Input inputMode="numeric" aria-label="Valor de referência" value={numeroParaCampo(q.list_price)} onChange={(e) => patch({ list_price: numOrNull(e.target.value) })} />
                           </TableCell>
                           <TableCell>
-                            <Input type="number" min={0} aria-label="Vagas" value={q.max_slots ?? ""} onChange={(e) => patch({ max_slots: numOrNull(e.target.value) })} />
+                            <Input inputMode="numeric" aria-label="Vagas" value={numeroParaCampo(q.max_slots)} onChange={(e) => patch({ max_slots: numOrNull(e.target.value) })} />
                           </TableCell>
                         </TableRow>
                       );
@@ -348,7 +354,7 @@ export function SponsorshipConfig({ event, open, onClose }: Props) {
                           <Input aria-label="Nome da entrega" value={d.name} onChange={(e) => patch({ name: e.target.value, key: d.key.startsWith("entrega_") ? slug(e.target.value) || d.key : d.key })} />
                         </TableCell>
                         <TableCell>
-                          <Input type="number" min={0} aria-label="Prazo em dias" value={d.days_before_event ?? ""} onChange={(e) => patch({ days_before_event: numOrNull(e.target.value) })} />
+                          <Input inputMode="numeric" aria-label="Prazo em dias" value={numeroParaCampo(d.days_before_event)} onChange={(e) => patch({ days_before_event: numOrNull(e.target.value) })} />
                         </TableCell>
                         <TableCell>
                           <Button type="button" variant="ghost" size="icon" title="Remover entrega" onClick={() => set({ deliverables: draft.deliverables.filter((_, j) => j !== i) })}>

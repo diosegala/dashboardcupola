@@ -91,7 +91,11 @@ export function EventSystemsConfig({ event, open, onClose }: { event: EventRow |
   const campo = (k: keyof ParametrosEvento, rotulo: string, ajuda: string, exemplo: string) => (
     <div className="space-y-1.5">
       <Label htmlFor={`sis-${k}`}>{rotulo}</Label>
-      <Input id={`sis-${k}`} value={form[k]} placeholder={exemplo} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} />
+      <Input id={`sis-${k}`} value={form[k]} placeholder={exemplo} onChange={(e) => {
+        // Sigla: só letras e números, em maiúsculas (os colchetes e o número da edição o painel já entende sozinho).
+        const v = k === "sigla" ? e.target.value.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toUpperCase() : e.target.value;
+        setForm((f) => ({ ...f, [k]: v }));
+      }} />
       <p className="text-xs text-muted-foreground">{ajuda}</p>
     </div>
   );
@@ -133,7 +137,7 @@ export function EventSystemsConfig({ event, open, onClose }: { event: EventRow |
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button disabled={!salvo.data || salvando} onClick={salvar}>Salvar</Button>
+          <Button disabled={!salvo.data || salvando || !form.nome.trim() || !form.sigla.trim() || !form.produtoIngresso.trim()} title={!form.nome.trim() || !form.sigla.trim() || !form.produtoIngresso.trim() ? "Preencha nome, sigla e produto de ingresso" : undefined} onClick={salvar}>Salvar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

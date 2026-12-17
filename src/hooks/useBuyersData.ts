@@ -87,13 +87,13 @@ export async function loadViewerBuyers(slug: string): Promise<{ event: EventRef;
 // Pessoas e empresas da tela Compradores (administrador e visualizador), com o evento selecionado e os anteriores.
 // Usado também pelo detalhe do comprador na aba de e-mails.
 export function useBuyersData() {
-  const { isAdmin, canViewAll } = useAuth();
+  const { isAdmin, canViewAll, isSeller } = useAuth();
   const { events, event } = useEvent();
   // Referência é o evento selecionado: entram ele e os eventos anteriores (para saber quem já veio antes).
   const relevantes = useMemo(() => events.filter((e) => e.slug === event.slug || e.end_date < event.end_date), [events, event]);
   const dados = useQuery({
     queryKey: ["buyers", isAdmin ? "admin" : "viewer", event.slug, relevantes.map((e) => `${e.slug}:${e.sympla_event_id}`).join("|")],
-    enabled: canViewAll && !!event.slug && (!isAdmin || relevantes.length > 0),
+    enabled: (canViewAll || isSeller) && !!event.slug && (!isAdmin || relevantes.length > 0),
     staleTime: 10 * 60 * 1000,
     queryFn: async () =>
       isAdmin

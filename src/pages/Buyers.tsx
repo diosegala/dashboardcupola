@@ -9,7 +9,6 @@ import { InfoTip } from "@/components/InfoTip";
 import { SlidingTabsList } from "@/components/dashboard/SlidingTabsList";
 import { ProfileCharts } from "@/components/buyers/ProfileCharts";
 import { PeopleTable } from "@/components/buyers/PeopleTable";
-import { SellerBuyerList } from "@/components/buyers/SellerBuyerList";
 import { useAllTimeTicketSales, useFormAnswerCounts } from "@/hooks/useDashboardData";
 import { useBuyersData } from "@/hooks/useBuyersData";
 import { chaveEmpresa, comprouEvento, edicaoAnterior, empresasDoEvento, eventRef } from "@/lib/buyers";
@@ -32,13 +31,14 @@ function Kpi({ title, info, value }: { title: string; info: string; value: numbe
 
 // A equipe de vendas vê só a lista para buscar e abordar; os demais veem a página completa.
 export default function Buyers() {
-  const { isSeller } = useAuth();
-  return isSeller ? <SellerBuyerList /> : <FullBuyers />;
+  return <FullBuyers />;
 }
 
 // Perfil de quem vem ao evento (todos) e a lista de pessoas com filtros (só administradores).
+// A lista de pessoas é a mesma para todos os papéis; o papel só decide o que aparece (contatos só para
+// administradores; indicadores e perfil para administradores e visualizadores; equipe de vendas vê a lista).
 function FullBuyers() {
-  const { canViewAll: isAdmin, isAdmin: ehAdmin } = useAuth();
+  const { canViewAll: isAdmin, isAdmin: ehAdmin, isSeller } = useAuth();
   const { event } = useEvent();
   const [aba, setAba] = useState("perfil");
   const perfilTickets = useAllTimeTicketSales(event.sympla_event_id ?? "");
@@ -94,10 +94,10 @@ function FullBuyers() {
     <div className="space-y-6">
       <PageHeader
         title="Compradores"
-        description={`Quem comprou o ${rotuloEvento}, o perfil dessas pessoas e quem delas veio ${anterior ? `ao ${anterior.label}` : "à edição anterior"}.`}
+        description={`Quem comprou o ${rotuloEvento}${isSeller ? "" : ", o perfil dessas pessoas"} e quem delas veio ${anterior ? `ao ${anterior.label}` : "à edição anterior"}.`}
       />
 
-      {isAdmin && (
+      {isAdmin && !isSeller && (
         <div className="grid grid-cols-12 gap-[14px]">
           {dados.isLoading ? (
             <Skeleton className="col-span-12 h-28" />
@@ -113,7 +113,7 @@ function FullBuyers() {
       )}
 
       <Tabs value={aba} onValueChange={setAba}>
-        {isAdmin && (
+        {isAdmin && !isSeller && (
           <SlidingTabsList value={aba} className="mb-4">
             {[
               ["perfil", "Perfil"],
@@ -126,7 +126,7 @@ function FullBuyers() {
           </SlidingTabsList>
         )}
 
-        <TabsContent value="perfil" className="mt-0">
+        <TabsContent value={isSeller ? "__equipe" : "perfil"} className="mt-0">
           <div className="rounded-[28px] border bg-bg-alt/85 p-3 sm:p-5">
             {perfilTickets.isLoading ? (
               <Skeleton className="h-80" />
@@ -140,8 +140,8 @@ function FullBuyers() {
           </div>
         </TabsContent>
 
-        {isAdmin && (
-          <TabsContent value="pessoas" className="mt-0">
+        {(isAdmin || isSeller) && (
+          <TabsContent value={isSeller ? aba : "pessoas"} className="mt-0">
             {dados.isLoading ? (
               <Skeleton className="h-96" />
             ) : (
@@ -150,7 +150,7 @@ function FullBuyers() {
                 eventSlug={event.slug}
                 anterior={anterior}
                 empresasAnteriores={empresasAnteriores}
-                semContatos={!ehAdmin}
+                semContatos={!ehAdmin || isSeller}
                 visitasAvulsas={visitasAvulsas}
               />
             )}

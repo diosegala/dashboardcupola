@@ -13,6 +13,7 @@ import type { GoalDef } from "@/lib/goalMetrics";
 import { CANAIS, canalDaMeta } from "@/lib/salesChannel";
 import { batchOf, batchOrder, lotesParaLista, PRE_VENDA } from "@/lib/batches";
 import { cn } from "@/lib/utils";
+import { casasDecimais, lerNumeroBr, mascaraNumeroBr, numeroParaCampo } from "@/lib/numeroBr";
 
 export interface GoalEditorValues {
   target_value: number;
@@ -77,7 +78,7 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
 
   useEffect(() => {
     if (!open) return;
-    setValor(goal ? String(Number(goal.target_value)) : "");
+    setValor(goal ? numeroParaCampo(goal.target_value) : "");
     setDe(goal?.period_start ?? dia(new Date()));
     setAte(goal?.period_end ?? (def?.scope === "periodo" ? dia(endOfWeek(new Date(), { weekStartsOn: 4 })) : eventEnd));
     setLote(goal?.ticket_type ?? null);
@@ -86,13 +87,41 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
   }, [open, goal, def, eventEnd]);
 
   if (!def) return null;
-  const numero = Number(valor.replace(",", "."));
+  // Número no jeito brasileiro (150.582,50). Ponto ambíguo, centavos demais ou fração em contagem não passam:
+  // a tela explica em vez de gravar um valor mil vezes menor.
+  const lido = lerNumeroBr(valor);
+  const numero = lido ?? NaN;
+  const erroValor = !valor.trim()
+    ? null
+    : lido === null
+      ? "Use ponto para milhar e vírgula para os centavos, como 150.582,50."
+      : def.unit === "brl" && casasDecimais(valor) > 2
+        ? "Valor em reais tem no máximo 2 casas depois da vírgula."
+        : def.unit === "num" && !Number.isInteger(lido)
+          ? "Esta meta é uma contagem: use um número inteiro."
+          : lido <= 0
+            ? "A meta precisa ser maior que zero."
+            : null;
+  const valorLido = lido !== null && !erroValor
+    ? def.unit === "brl"
+      ? lido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+      : def.unit === "pct"
+        ? `${lido.toLocaleString("pt-BR")}%`
+        : lido.toLocaleString("pt-BR")
+    : null;
+  // Meta não passa do fim do evento (a de recebimento por ano é a exceção: parcelas caem depois).
+  const depoisDoEvento = def.scope !== "ano" && !!eventEnd && !!ate && ate > eventEnd;
+  const loteDatas = lote ? batchCalendar().find((c) => c.name === lote) : undefined;
+  const foraDoLote = def.scope === "lote" && !!loteDatas?.start_date && !!loteDatas?.end_date && !!de && !!ate && (de < loteDatas.start_date || ate > loteDatas.end_date);
   const anoNum = Number(ano);
   const valido =
+    !erroValor &&
     numero > 0 &&
     !!de &&
     !!ate &&
     ate >= de &&
+    !depoisDoEvento &&
+    !foraDoLote &&
     (def.scope !== "lote" || !!lote) &&
     (def.scope !== "cota" || !!cota) &&
     (!porCanal || (!!lote && CANAIS.some((c) => c === cota))) &&
@@ -140,7 +169,15 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
           {(def.scope === "lote" || porCanal) && (
             <div className="space-y-2">
               <Label>Lote</Label>
-              <Select value={lote ?? ""} onValueChange={setLote}>
+              <Select
+                value={lote ?? ""}
+                onValueChange={(l) => {
+                  setLote(l);
+                  // Meta do lote vale nas datas do lote cadastradas no evento.
+                  const c = batchCalendar().find((x) => x.name === l);
+                  if (def.scope === "lote" && c?.start_date && c?.end_date) { setDe(c.start_date); setAte(c.end_date); }
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Escolha o lote" />
                 </SelectTrigger>
@@ -188,13 +225,19 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
                 id="meta-valor"
                 inputMode="decimal"
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
-                placeholder={def.unit === "pct" ? "Ex.: 2,5" : def.unit === "brl" ? "Ex.: 500000" : "Ex.: 2000"}
+                // Máscara ao digitar: pontos de milhar automáticos e casas limitadas (2 em reais e %, nenhuma em contagens).
+                onChange={(e) => setValor(mascaraNumeroBr(e.target.value, def.unit === "num" ? 0 : 2))}
+                placeholder={def.unit === "pct" ? "Ex.: 2,5" : def.unit === "brl" ? "Ex.: 500.000,00" : "Ex.: 2.000"}
                 className={cn(def.unit === "brl" && "pl-10", def.unit === "pct" && "pr-9")}
                 autoFocus
               />
               {def.unit === "pct" && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>}
             </div>
+            {erroValor ? (
+              <p className="text-xs text-destructive">{erroValor}</p>
+            ) : valorLido ? (
+              <p className="text-xs text-muted-foreground">Vai ser salvo como <b className="font-semibold text-foreground">{valorLido}</b>.</p>
+            ) : null}
           </div>
 
           {def.scope === "periodo" && (
@@ -233,6 +276,12 @@ export function GoalEditor({ open, def, goal, eventEnd, eventId, saving, onClose
             <p className="-mt-2 text-xs text-muted-foreground">As datas servem para mostrar se o ritmo está bom; o padrão é de hoje até o fim do evento.</p>
           )}
           {ate && de && ate < de && <p className="text-xs text-destructive">A data final precisa ser depois da inicial.</p>}
+          {depoisDoEvento && <p className="text-xs text-destructive">A meta termina depois do fim do evento ({eventEnd.split("-").reverse().join("/")}).</p>}
+          {foraDoLote && loteDatas && (
+            <p className="text-xs text-destructive">
+              A meta do {lote} fica dentro das datas do lote: {loteDatas.start_date!.split("-").reverse().join("/")} a {loteDatas.end_date!.split("-").reverse().join("/")}.
+            </p>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
