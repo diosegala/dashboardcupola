@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Fase 2: criar get_event_params com o SQL aprovado e SELECT de crm_sync_state por conta; conferir políticas seller sem alterá-las e testar parâmetros/acesso.
 - [x] Conferir e corrigir todos os canais com metas ignoradas no Comercial e no Marketing, inclusive aliases e lotes sem vendas; testar e validar nas telas.
 - [x] Corrigir exibição da meta Associações e Redes no gráfico, preservando atribuição de vendas; testar e conferir com dados reais.
 - [x] Ritmo de vendas: separar média do recorte, comparação com lote anterior e média dos últimos 7 dias; explicitar dia útil sem alterar cálculos.

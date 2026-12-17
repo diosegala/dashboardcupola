@@ -1756,6 +1756,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_event_params: { Args: { p_event_id: string }; Returns: Json }
       get_form_answer_counts: {
         Args: { p_event_id: string }
         Returns: {
