@@ -142,8 +142,9 @@ const FONTES_DO_CANAL: Record<string, string[]> = {
 };
 
 // Texto do "i" do canal, uma fonte por linha; null quando o canal não tem fontes listadas (fica sem "i").
-export function fontesDoCanal(canal: string): string | null {
-  const fontes = [...(FONTES_DO_CANAL[canal] ?? []), ...negociosDoCanal(canal).map((n) => `Faturado institucional: ${n}`), ...cuponsDoCanal(canal).map((n) => `Cupom institucional: ${n}`)];
+// Com as vendas do evento, lista os cupons institucionais que de fato apareceram.
+export function fontesDoCanal(canal: string, vendas: Ticket[] = []): string | null {
+  const fontes = [...(FONTES_DO_CANAL[canal] ?? []), ...negociosDoCanal(canal).map((n) => `Faturado institucional: ${n}`), ...cuponsDoCanal(canal, vendas)];
   return fontes.length ? fontes.map((f) => `• ${f}`).join("\n") : null;
 }
 

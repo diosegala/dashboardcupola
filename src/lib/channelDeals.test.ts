@@ -45,3 +45,18 @@ describe("cupom institucional da Netimóveis (NETIMOVEIS20)", () => {
     expect(canalDe(sympla({ coupon_code: null, utm_medium: "isabelle" }))).toBe("Atendimento Educação");
   });
 });
+
+describe("i de Associações e Redes", () => {
+  it("lista todos os cupons da rede usados nas vendas, inclusive novos", async () => {
+    const { fontesDoCanal } = await import("@/lib/salesChannel");
+    const v = (coupon_code: string) => ({ source: "sympla", coupon_code }) as Ticket;
+    const texto = fontesDoCanal("Associações e Redes", [v("20.00% - NETIMOVEIS20"), v("30.00% - NETIMOVEIS30"), v("20.00% - NETIMOVEIS20"), v("5.00% - KARINY5")]);
+    expect(texto).toContain("UNA Imóveis Conectados");
+    expect(texto).toContain("Cupons da Netimóveis (NETIMOVEIS20, NETIMOVEIS30)");
+  });
+
+  it("qualquer link perde para o cupom da rede", () => {
+    const t = { source: "sympla", coupon_code: "20.00% - NETIMOVEIS20", utm_source: "facebook", utm_medium: "cpc" } as Ticket;
+    expect(canalDe(t)).toBe("Associações e Redes");
+  });
+});

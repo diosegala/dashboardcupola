@@ -13,15 +13,15 @@ import { CANAIS, SEM_CANAL, fontesDoCanal, metaDoCanal, vendasPorCanal } from "@
 const int = (n: number) => Math.round(n).toLocaleString("pt-BR");
 
 // "i" com o que compõe o canal; some nos canais sem fontes listadas.
-function FontesTip({ canal }: { canal: string }) {
-  const fontes = fontesDoCanal(canal);
+function FontesTip({ canal, vendas }: { canal: string; vendas: Ticket[] }) {
+  const fontes = fontesDoCanal(canal, vendas);
   return fontes ? <InfoTip title={`O que entra em ${canal}`} text={fontes} /> : null;
 }
 const EVENTO = "__evento";
 
 export const REGRAS_CANAL =
   "Como cada venda ganha um canal: 1) faturado interno conta para a Equipe CUPOLA, para BDR quando a vendedora é a Letícia Bello, para Imobi Report quando o vendedor é a Imobi (ou 100 Mais) ou para Associações e Redes quando é venda institucional (ex.: UNA); " +
-  "na Sympla, cupom institucional de rede ou associação (ex.: NETIMOVEIS20) é Associações e Redes, mesmo vindo por link; " +
+  "na Sympla, cupom institucional de rede ou associação (ex.: NETIMOVEIS20) é Associações e Redes, mesmo vindo por qualquer link; " +
   "2) na Sympla, o link parametrizado (UTMs) decide, mesmo quando a compra usou cupom; todo link com \"bdr\" é BDR; " +
   "3) sem link, ou com link que não identifica o canal, o cupom decide: cupons da Letícia Bello (exceto LETICIAA5) são BDR, cupons da Imobi e da campanha 100MAIS são Imobi Report, cupons com o nome de uma empresa que fechou patrocínio são Patrocinadores e os cupons nominais da equipe são Equipe CUPOLA; " +
   "4) link de parceria marcado com \"isabelle\" (ex.: Vale do Minho), sem cupom da equipe nem de patrocinador, é Atendimento Educação; " +
@@ -96,7 +96,7 @@ export function ChannelGoalsCard({ tickets, allTickets, goals }: Props) {
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
                   <span className="flex items-center gap-2 font-medium">
                     {l.label}
-                    <FontesTip canal={l.label} />
+                    <FontesTip canal={l.label} vendas={allTickets} />
                     {l.meta != null && l.value >= l.meta && <Chip variant="ok">Bateu</Chip>}
                   </span>
                   <span className="text-muted-foreground">
@@ -125,7 +125,7 @@ export function ChannelGoalsCard({ tickets, allTickets, goals }: Props) {
                 <tbody>
                   {linhas.map((l) => (
                     <tr key={l.label} className="border-b border-border/60">
-                      <td className="py-2"><span className="inline-flex items-center gap-2">{l.label}<FontesTip canal={l.label} /></span></td>
+                      <td className="py-2"><span className="inline-flex items-center gap-2">{l.label}<FontesTip canal={l.label} vendas={allTickets} /></span></td>
                       <td className="py-2 text-right tabular-nums">{int(l.value)}</td>
                       <td className="py-2 text-right tabular-nums">{l.meta != null ? int(l.meta) : "—"}</td>
                       <td className="py-2 text-right tabular-nums">{l.pct != null ? `${Math.round(l.pct)}%` : "—"}</td>

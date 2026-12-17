@@ -8,8 +8,8 @@ export const NEGOCIOS_INSTITUCIONAIS: Record<string, { canal: string; nome: stri
 };
 
 // Cupons institucionais na Sympla: o mesmo tratamento dos negócios acima, pelo cupom da rede ou associação.
-// Chave: cupom sem o número do desconto (NETIMOVEIS vale para NETIMOVEIS, NETIMOVEIS20…). Ganha até do link
-// de parceria ("isabelle"), porque a venda é da rede.
+// Chave: cupom sem o número do desconto (NETIMOVEIS vale para NETIMOVEIS, NETIMOVEIS20…). Ganha de qualquer link
+// (UTM de anúncio, rede social, parceria como "isabelle"…), porque a venda é da rede.
 export const CUPONS_INSTITUCIONAIS: Record<string, { canal: string; nome: string }> = {
   NETIMOVEIS: { canal: "Associações e Redes", nome: "Netimóveis" }, // NETIMOVEIS20, dez/2026
 };
@@ -35,9 +35,15 @@ export function negociosDoCanal(canal: string): string[] {
   return Object.values(NEGOCIOS_INSTITUCIONAIS).filter((n) => n.canal === canal).map((n) => n.nome);
 }
 
-// Cupons institucionais de um canal, para o "i" do card.
-export function cuponsDoCanal(canal: string): string[] {
-  return Object.entries(CUPONS_INSTITUCIONAIS).filter(([, n]) => n.canal === canal).map(([c, n]) => `${n.nome} (cupons ${c}…)`);
+// Cupons institucionais de um canal, para o "i" do card: cada rede com todos os cupons dela usados nas vendas do
+// evento (um cupom novo, como NETIMOVEIS30, entra sozinho). Sem venda ainda, mostra a raiz do cupom.
+export function cuponsDoCanal(canal: string, vendas: { coupon_code?: string | null; source?: string | null }[] = []): string[] {
+  return Object.entries(CUPONS_INSTITUCIONAIS)
+    .filter(([, n]) => n.canal === canal)
+    .map(([raiz, n]) => {
+      const usados = [...new Set(vendas.filter((t) => t.source !== "pipedrive").map((t) => parseCoupon(t.coupon_code)?.code).filter((c): c is string => !!c && c.replace(/\d+$/, "") === raiz))].sort();
+      return `Cupons da ${n.nome} (${usados.length ? usados.join(", ") : `${raiz}…`}), por qualquer link`;
+    });
 }
 
 // Vendas institucionais ficam fora do ranking e dos cupons da equipe.
