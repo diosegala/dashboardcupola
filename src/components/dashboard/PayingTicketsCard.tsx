@@ -119,7 +119,7 @@ export function PayingTicketsCard({ sympla, faturados, emNegociacao, cardsEmNego
           valor={emNegociacao}
           rodape="abertos no CRM"
           emphasis={`${int(cardsEmNegociacao)} ${cardsEmNegociacao === 1 ? "card" : "cards"} em Negociação e Fechamento`}
-          info={`Ingressos do Summit em cards abertos do funil Educação no Pipedrive, nas etapas Negociação e Fechamento: ${int(emNegociacao)} ${emNegociacao === 1 ? "ingresso" : "ingressos"} em ${int(cardsEmNegociacao)} ${cardsEmNegociacao === 1 ? "card" : "cards"}. Cada card conta uma vez. Patrocínios e cotas, Leads e outras etapas ficam fora. Ainda não contam na meta; quando o negócio é ganho, passam para Faturados.`}
+          info={`Ingressos do evento em cards abertos do funil de ingressos no Pipedrive, nas etapas Negociação e Fechamento: ${int(emNegociacao)} ${emNegociacao === 1 ? "ingresso" : "ingressos"} em ${int(cardsEmNegociacao)} ${cardsEmNegociacao === 1 ? "card" : "cards"}. Cada card conta uma vez. Patrocínios e cotas, Leads e outras etapas ficam fora. Ainda não contam na meta; quando o negócio é ganho, passam para Faturados.`}
         />
       </div>
       {conferirEmNegociacao.length > 0 && (

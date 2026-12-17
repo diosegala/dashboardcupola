@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { AvisoDatas, LoteSelos, dataCurta } from "./BatchStatus";
 import { LotesComparados } from "./LotesComparados";
 import type { DateRange } from "react-day-picker";
+import { useEventParams } from "@/hooks/useEventParams";
 
 const int = (n: number) => Math.round(n).toLocaleString("pt-BR");
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -142,6 +143,7 @@ function Item({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
 // Cards do Summit ainda abertos no funil de ingressos sem o lote no nome. Vale daqui para frente: os já ganhos não
 // entram. Some sozinho quando o nome do card traz o lote (o nome vence a data de criação do card).
 function AvisoLoteNoNome({ tickets }: { tickets: Ticket[] }) {
+  const sigla = useEventParams().params?.sigla || "SIGLA";
   const faltam = useMemo(() => {
     const vistos = new Map<string, { nome: string; link: string | null }>();
     tickets.forEach((t) => {
@@ -153,7 +155,7 @@ function AvisoLoteNoNome({ tickets }: { tickets: Ticket[] }) {
   if (!faltam.length) return null;
   return (
     <p className="border-t border-line pt-3 text-xs leading-relaxed text-warn">
-      Para investigar no CRM: falta o lote no nome {faltam.length === 1 ? "deste card" : "destes cards"}, como em “[SUM] Empresa | 03 ingressos (Lote 2)”.
+      Para investigar no CRM: falta o lote no nome {faltam.length === 1 ? "deste card" : "destes cards"}, como em “[{sigla}] Empresa | 03 ingressos (Lote 2)”.
       Assim a venda fica no lote negociado, mesmo se fechar depois da virada:{" "}
       {faltam.map(([id, n], i) => (
         <span key={id}>

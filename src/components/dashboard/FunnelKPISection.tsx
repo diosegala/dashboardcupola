@@ -62,7 +62,7 @@ const stageBadgeClass: Record<string, string> = {
 const ROW_DEFS: FunnelRowDef[] = [
   { stage: "TOFU", label: "Engajamento", metricKey: "funnel_tofu_engagement", info: "Engajamento com os anúncios do Meta Ads (curtidas, comentários, compartilhamentos e cliques no post)." },
   { stage: "MOFU", label: "Carrinho Mídia", metricKey: "funnel_mofu_cart", info: "Adições ao carrinho registradas pelo Pixel do Meta no site de venda." },
-  { stage: "MOFU", label: "G.D Email", metricKey: "funnel_mofu_gd_email", info: "Geração de demanda por e-mail: cliques nos e-mails do Summit enviados pelo RD Station." },
+  { stage: "MOFU", label: "G.D Email", metricKey: "funnel_mofu_gd_email", info: "Geração de demanda por e-mail: cliques nos e-mails do evento enviados pelo RD Station." },
   { stage: "MOFU", label: "G.D Mídia", metricKey: "funnel_mofu_gd_midia", info: "Geração de demanda por mídia: cliques no link dos anúncios do Meta Ads." },
   { stage: "BOFU", label: "Mensagens", metricKey: "funnel_bofu_messages", note: "Meta Ads", info: "Conversas iniciadas pelo anúncio do Meta Ads (WhatsApp ou Direct)." },
   { stage: "BOFU", label: "Todas Vendas", metricKey: "funnel_bofu_sales", info: "Ingressos pagantes vendidos no período (Sympla e faturados internos)." },

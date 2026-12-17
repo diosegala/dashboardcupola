@@ -128,7 +128,7 @@ export default function Coupons() {
       <p role="status" className="flex items-start gap-2 text-xs leading-snug text-muted-foreground">
         <Info className="mt-px h-3.5 w-3.5 shrink-0" />
         <span>
-          Vendas da Sympla e faturados internamente (negócios ganhos no Pipedrive com ingresso do Summit). O faturado soma no ranking de quem está no campo "ID do canal de origem" do negócio.
+          Vendas da Sympla e faturados internamente (negócios ganhos no Pipedrive com o produto de ingresso do evento). O faturado soma no ranking de quem está no campo "ID do canal de origem" do negócio.
           {cobertura.faltam > 0 && ` Para investigar no CRM: ${cobertura.faltam} de ${cobertura.negocios} negócios faturados sem desconto preenchido. ${CRM_DISCOUNT_HINT}`}
         </span>
       </p>

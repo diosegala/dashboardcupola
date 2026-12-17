@@ -6,9 +6,12 @@ const tables = ['deals', 'deal_products', 'crm_products', 'deal_installments', '
 function query(sql: string) {
   return JSON.parse(execFileSync('lovable', ['supabase', 'query', '--json', sql], { encoding: 'utf8', timeout: 30000 })).rows;
 }
+// Consulta o banco pelo programa do Lovable; sem ele instalado (ex.: no computador local), o teste não roda.
+const temLovable = (() => { try { execFileSync('lovable', ['--version'], { stdio: 'ignore', timeout: 10000 }); return true; } catch { return false; } })();
 let policies: Policy[];
 let results: Record<string, boolean | string>[];
 beforeAll(() => {
+  if (!temLovable) return;
   policies = query(`SELECT tablename, permissive, cmd, qual, with_check FROM pg_policies WHERE schemaname='public' AND tablename IN (${tables.map(t => `'${t}'`).join(',')})`);
   const expression = (value: string | null) => (value ?? 'true')
     .split("has_role(auth.uid(), 'admin'::app_role)").join('ctx.admin')
@@ -34,7 +37,7 @@ beforeAll(() => {
 function visible(role: string, table: string) {
   return results.filter(r => r.role_name === role && r.table_name === table && r.visible === true);
 }
-describe('Pipedrive: expressões RLS publicadas, avaliadas pelo PostgreSQL', () => {
+describe.skipIf(!temLovable)('Pipedrive: expressões RLS publicadas, avaliadas pelo PostgreSQL', () => {
   it('seller vê somente won não excluído', () => {
     expect(visible('seller', 'deals').map(r => [r.status, r.is_deleted])).toEqual([['won', false]]);
   });
