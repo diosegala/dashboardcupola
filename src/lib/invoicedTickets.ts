@@ -168,7 +168,8 @@ export function loteDoTitulo(title: unknown): string | null {
   return m ? `Lote ${Number(m[1])}` : null;
 }
 
-// Lote fixado por negócio antes do padrão no nome do card. O nome do card, quando tiver o lote, vence.
+// Lote fixado por negócio (vale para qualquer evento: o ID do negócio é único na conta), para cards criados num
+// lote e negociados em outro. O nome do card, quando tiver "(Lote N)", vence. Novos casos entram nesta lista.
 // Anagê Imóveis (#38531): card criado em 26/11/2026, 1º dia do Lote 2, mas negociado no Lote 1.
 export const LOTE_DO_NEGOCIO: Record<string, string> = { "38531": "Lote 1" };
 const loteFixo = (d: { title: string | null; pipedrive_deal_id: string }) => loteDoTitulo(d.title) ?? LOTE_DO_NEGOCIO[d.pipedrive_deal_id] ?? null;
